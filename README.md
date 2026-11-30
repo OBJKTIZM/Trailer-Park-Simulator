@@ -38,9 +38,8 @@ These run on the dev server only and are left out of the build.
 
 | Page | What it is |
 | --- | --- |
-| `/layout.html` | The yard from above, for moving things. Saves to `src/layout.json`. |
+| `/map.html` | The yard and the lot from above, for placing and moving things. Saves to `src/layout.json`. |
 | `/library.html` | Every piece on its own: worn, clean or clay. |
-| `/lot.html` | A mock-up of the lot behind the gate. |
 | `/junk-preview.html` | A bench for the large junk. |
 | `/weather-bench.html` | A bench for the shared weathering layer. |
 | `/rust-bench.html` | An earlier rust experiment. |
@@ -50,8 +49,11 @@ These run on the dev server only and are left out of the build.
 | Path | What it is |
 | --- | --- |
 | `src/main.js` | Puts the yard together and runs it. The timings and limits are at the top. |
+| `src/layout.json` | Where everything stands (read through `src/layout.js`). |
+| `src/assets.js` | Everything that can be placed on the map. |
 | `src/sim.js` | How things arrive, fall, pile up and sink. |
 | `src/weather-*.js` | The weathering every piece shares: rust, dirt, fading, mould. |
 | `src/props/` | The pieces. |
 | `src/props/junk/` | Large junk, one file each ([how to add one](src/props/junk/README.md)). |
+| `src/props/structures/` | What stands on the lot, and the stand-ins for what has no model yet ([how to replace one](src/props/structures/README.md)). |
 | `src/props/trash/` | Small trash, one file each ([how to add one](src/props/trash/README.md)). |

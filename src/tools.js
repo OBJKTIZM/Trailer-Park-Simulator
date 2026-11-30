@@ -1,36 +1,14 @@
-// The dev tools share one server: the yard, the layout map and the junk library.
+// The dev tools share one server: the yard, the map and the library. Together
+// they are the main app.
 // A small switcher at the top of each moves between them, keeping one tab per
 // tool so switching never reloads one (and never loses unsaved map changes).
 // With Follow on, picking a piece in the map or the library picks it in the other.
 
 const TOOLS = {
   yard: { label: 'Yard', path: '/', paths: ['/', '/index.html'], target: 'entropy-yard' },
-  layout: { label: 'Layout', path: '/layout.html', paths: ['/layout.html'], target: 'entropy-layout' },
+  map: { label: 'Map', path: '/map.html', paths: ['/map.html'], target: 'entropy-map' },
   library: { label: 'Library', path: '/library.html', paths: ['/library.html'], target: 'entropy-library' },
 };
-
-// ---------------------------------------------------------------- names
-
-// The map and the library mostly call a piece the same thing. Where they don't:
-// map key -> library name.
-const RENAMED = {
-  'junk:trolley': 'shopping trolley',
-  fridge: 'fridge crate',
-  washer: 'washer crate',
-  boxes: 'parcel',
-};
-
-// The library's name for a map entry, or null if the library has no such piece.
-export function libraryNameFor(key) {
-  if (RENAMED[key]) return RENAMED[key];
-  return key.startsWith('junk:') ? key.slice(5) : null;
-}
-
-// The map's key for a library piece, or null if it isn't placed in the yard.
-export function layoutKeyFor(name, section) {
-  for (const [key, renamed] of Object.entries(RENAMED)) if (renamed === name) return key;
-  return section === 'junk' ? `junk:${name}` : null;
-}
 
 // ---------------------------------------------------------------- switching
 
@@ -68,13 +46,13 @@ export const follow = {
   set on(value) {
     localStorage.setItem(FOLLOW_KEY, value ? 'on' : 'off');
   },
-  // piece: { layout: map key or null, library: library name or null }
+  // piece: an asset's name
   send(piece) {
-    if (channel && this.on && (piece.layout || piece.library)) channel.postMessage({ from: me, ...piece });
+    if (channel && this.on && piece) channel.postMessage({ from: me, piece });
   },
   listen(fn) {
     channel?.addEventListener('message', (ev) => {
-      if (this.on && ev.data.from !== me) fn(ev.data);
+      if (this.on && ev.data.piece && ev.data.from !== me) fn(ev.data.piece);
     });
   },
 };
@@ -98,7 +76,7 @@ const STYLE = `
 .tools.light button[aria-pressed='true'] { color: #b06a00; }
 `;
 
-// current: 'yard' | 'layout' | 'library'. centre: a CSS length for where the
+// current: 'yard' | 'map' | 'library'. centre: a CSS length for where the
 // switcher's middle goes, so it sits over the open part of the page.
 export function mountSwitcher(current, { light = false, centre = '50%', followToggle = false } = {}) {
   me = current;

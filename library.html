@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Junk library</title>
+    <title>Library</title>
     <style>
       :root {
         --bg: #e9e4da;
@@ -69,6 +69,8 @@
       /* A piece that comes in more than one form: a second card peeks out behind. */
       .card.stack { box-shadow: 4px 4px 0 -1px #ded7c9, 0 1px 2px rgba(0, 0, 0, 0.06); }
       .card.stack[aria-current='true'] { box-shadow: 0 0 0 2px var(--ink), 5px 5px 0 0 #ded7c9, 0 8px 18px rgba(0, 0, 0, 0.12); }
+      /* No model yet. */
+      .card.stand-in { outline: 1.5px dashed rgba(43, 39, 32, 0.4); outline-offset: -1.5px; }
       .card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
       /* One small thumbnail per variant, under the size. */
@@ -91,7 +93,7 @@
     <canvas id="view"></canvas>
     <aside id="side" aria-label="Assets"><div id="grid"></div></aside>
     <div id="handle" role="separator" aria-orientation="vertical" aria-label="Thumbnail columns" tabindex="0"></div>
-    <div id="caption"><div id="name"></div><div id="size"></div><button id="onMap" hidden>Show on the yard map ↗</button><div id="variants"></div></div>
+    <div id="caption"><div id="name"></div><div id="size"></div><button id="onMap" hidden>Show on the map ↗</button><div id="variants"></div></div>
     <div id="corner">
       <span id="count"></span>
       <div id="mode" class="pill" role="group" aria-label="Variants">

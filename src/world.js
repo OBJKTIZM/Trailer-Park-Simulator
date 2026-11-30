@@ -3,6 +3,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createTerrain } from './terrain.js';
 import { smoothstep, TAU } from './util.js';
 
+const ORIGIN = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
 // Sky colours overhead and at the horizon, by time of day.
 const ZENITH_DAY = new THREE.Color('#4a8fd4');
 const ZENITH_NIGHT = new THREE.Color('#04071a');
@@ -16,8 +19,11 @@ const MOON_COLOR = new THREE.Color('#9db4ff');
 export const SAND_LIGHT = '#d9bf93';
 export const SAND_DARK = '#c2a070';
 
-// The stretch of ground that can change shape (see terrain.js), in metres.
+// The stretch of ground that can change shape (see terrain.js), and the ground the
+// sun's shadows cover, in metres, unless the layout says otherwise (layout.js).
 const LIVE_SAND = { x0: -7, x1: 6, z0: -5, z1: 5 };
+const SHADOWS = { x0: -6, x1: 6, z0: -6, z1: 6 };
+const TALLEST = 6; // what stands on it, at most
 
 // The sand is computed per pixel from world position instead of a repeating image,
 // so it never tiles: drifting tone, grain, and wind ripples that wander, fork and
@@ -33,6 +39,7 @@ uniform vec3 uSandLight;
 uniform vec3 uSandDark;
 uniform vec3 uTrail; // the beaten path: x, z of the gate it passes through, and its half-width
 uniform float uFenceGap; // half the width of the gateway, where nothing collects
+uniform vec2 uFenceEnds; // where along x the front fence starts and stops
 uniform vec3 uSandDrip; // x, z of where the tap's water lands, and how hard it is falling (0..1)
 
 float sHash(vec2 p) {
@@ -165,7 +172,8 @@ if (sandTrail > 0.01) {
 }
 // Along the foot of the fence: fine sand that has drifted up against it, paler than
 // the ground, peppered with whatever small rubbish the wind has left there.
-float sandFence = exp(-pow((vSandPos.y - uTrail.y) / 0.3, 2.0)) * smoothstep(uFenceGap, uFenceGap + 0.35, abs(vSandPos.x - uTrail.x));
+float sandFence = exp(-pow((vSandPos.y - uTrail.y) / 0.3, 2.0)) * smoothstep(uFenceGap, uFenceGap + 0.35, abs(vSandPos.x - uTrail.x))
+  * smoothstep(-0.2, 0.1, vSandPos.x - uFenceEnds.x) * smoothstep(-0.2, 0.1, uFenceEnds.y - vSandPos.x);
 if (sandFence > 0.02) {
   sandCol = mix(sandCol, uSandLight * 1.06, sandFence * 0.4);
   float sandBit = sHash(floor(vSandPos * vec2(60.0, 60.0)) + 9.0);
@@ -357,6 +365,7 @@ const sandWater = { value: -1 };
 const sandTime = { value: 0 };
 const sandGust = { value: 0 };
 const fenceGap = { value: 0.5 };
+const fenceLimits = { value: new THREE.Vector2(-1000, 1000) };
 const sandDrip = { value: new THREE.Vector3() };
 
 // A small smooth wobble along x, for things that should not be dead level.
@@ -381,6 +390,7 @@ function sandMaterial() {
     shader.uniforms.uSandTime = sandTime;
     shader.uniforms.uSandGust = sandGust;
     shader.uniforms.uFenceGap = fenceGap;
+    shader.uniforms.uFenceEnds = fenceLimits;
     shader.uniforms.uSandDrip = sandDrip;
     shader.uniforms.uTrail = sandTrail;
     shader.uniforms.uSandLight = { value: new THREE.Color(SAND_LIGHT) };
@@ -397,10 +407,13 @@ function sandMaterial() {
 }
 
 // Desert floor, sky, and a sun/moon that follow the time of day
-// (0..1, 0.5 = noon). `gate` is where the trail passes through the fence.
-export function createWorld(scene, renderer, { gate = { x: 0, z: 0, width: 1 } } = {}) {
+// (0..1, 0.5 = noon). `gate` is where the trail passes through the fence, `fenceEnds`
+// where that fence starts and stops along x, `sand` the ground that can change shape
+// and `shadows` the ground that is given them.
+export function createWorld(scene, renderer, { gate = { x: 0, z: 0, width: 1 }, fenceEnds = [-1000, 1000], sand: live = LIVE_SAND, shadows = SHADOWS } = {}) {
   sandTrail.value.set(gate.x, gate.z, 0.46);
   fenceGap.value = gate.width / 2;
+  fenceLimits.value.set(...fenceEnds);
   const horizon = new THREE.Color();
   const zenith = new THREE.Color();
   scene.background = horizon;
@@ -439,21 +452,47 @@ export function createWorld(scene, renderer, { gate = { x: 0, z: 0, width: 1 } }
 
   const sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -6;
-  sun.shadow.camera.right = 6;
-  sun.shadow.camera.top = 6;
-  sun.shadow.camera.bottom = -6;
-  sun.shadow.camera.near = 0.5;
-  sun.shadow.camera.far = 40;
-  sun.shadow.bias = -0.0002;
-  sun.shadow.normalBias = 0.01;
   scene.add(sun, sun.target);
+
+  // The sun's shadows are drawn for a box round the ground they have to cover, as
+  // tight as it can be from wherever the sun is. `toSun` is the way to it.
+  const lightAxes = new THREE.Matrix4();
+  const corner = new THREE.Vector3();
+  const toSun = new THREE.Vector3(0, 1, 0);
+  let shadowGround = shadows;
+  function fitShadows() {
+    const { x0, x1, z0, z1 } = shadowGround;
+    sun.target.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    lightAxes.lookAt(toSun, ORIGIN, UP).invert();
+    const box = { left: 0, right: 0, bottom: 0, top: 0, near: 0, far: 0 };
+    for (const x of [x0, x1]) for (const y of [0, TALLEST]) for (const z of [z0, z1]) {
+      corner.set(x, y, z).sub(sun.target.position).applyMatrix4(lightAxes);
+      box.left = Math.min(box.left, corner.x);
+      box.right = Math.max(box.right, corner.x);
+      box.bottom = Math.min(box.bottom, corner.y);
+      box.top = Math.max(box.top, corner.y);
+      box.near = Math.max(box.near, corner.z); // how far toward the sun
+      box.far = Math.min(box.far, corner.z);
+    }
+    const away = box.near + 5;
+    sun.position.copy(sun.target.position).addScaledVector(toSun, away);
+    Object.assign(sun.shadow.camera, { left: box.left, right: box.right, bottom: box.bottom, top: box.top, near: 0.5, far: away - box.far + 1 });
+    sun.shadow.camera.updateProjectionMatrix();
+    // Enough to hide the size of a texel, and no more.
+    const texel = Math.max((box.right - box.left) / sun.shadow.mapSize.x, (box.top - box.bottom) / sun.shadow.mapSize.y);
+    sun.shadow.normalBias = 1.7 * texel;
+  }
+  sun.shadow.bias = -0.0002;
+  {
+    const across = Math.hypot(shadows.x1 - shadows.x0, shadows.z1 - shadows.z0);
+    const size = Math.min(across > 20 ? 4096 : 2048, renderer.capabilities.maxTextureSize);
+    sun.shadow.mapSize.set(size, size);
+  }
 
   // The ground is one material in two pieces: a big fixed sheet with a rectangular
   // hole in it, and the live patch that fills the hole.
   const sand = sandMaterial();
-  const { x0, x1, z0, z1 } = LIVE_SAND;
+  const { x0, x1, z0, z1 } = live;
   const sheet = new THREE.Shape().absarc(0, 0, 90, 0, TAU, false);
   // Laying the shape flat turns its y into -z.
   sheet.holes.push(new THREE.Path().moveTo(x0, -z1).lineTo(x1, -z1).lineTo(x1, -z0).lineTo(x0, -z0).closePath());
@@ -464,12 +503,15 @@ export function createWorld(scene, renderer, { gate = { x: 0, z: 0, width: 1 } }
   // The trail is trodden a little below the sand either side of it.
   // ...and sand has banked up along the foot of the fence, unevenly, except in the gateway.
   const fenceBank = (x, z) => {
-    const clear = smoothstep(gate.width / 2, gate.width / 2 + 0.35, Math.abs(x - gate.x));
+    const clear =
+      smoothstep(gate.width / 2, gate.width / 2 + 0.35, Math.abs(x - gate.x)) *
+      smoothstep(-0.3, 0.1, x - fenceEnds[0]) *
+      smoothstep(-0.3, 0.1, fenceEnds[1] - x);
     // Wider on the near side, where the wind comes from.
     const across = (z - gate.z) / (z > gate.z ? 0.36 : 0.2);
     return (0.035 + 0.05 * wobble(x)) * Math.exp(-across * across) * clear;
   };
-  const terrain = createTerrain(sand, LIVE_SAND, (x, z) => -0.02 * trailWear(x, z) + fenceBank(x, z));
+  const terrain = createTerrain(sand, live, (x, z) => -0.02 * trailWear(x, z) + fenceBank(x, z));
   scene.add(ground, terrain.mesh);
 
   // Returns how much daylight there is (0..1) so effects can dim at night.
@@ -487,7 +529,8 @@ export function createWorld(scene, renderer, { gate = { x: 0, z: 0, width: 1 } }
     // where its intensity is zero.
     const up = elev >= 0;
     const sign = up ? 1 : -1;
-    sun.position.set(Math.cos(angle) * 0.8 * sign, Math.abs(elev) + 0.05, 0.55).normalize().multiplyScalar(15);
+    toSun.set(Math.cos(angle) * 0.8 * sign, Math.abs(elev) + 0.05, 0.55).normalize();
+    fitShadows();
     // In the sky the sun and moon sit opposite each other and really do set.
     skyUniforms.uSunDir.value.set(Math.cos(angle) * 0.8, elev, 0.55).normalize();
     skyUniforms.uMoonDir.value.set(-Math.cos(angle) * 0.8, -elev, 0.55).normalize();
@@ -521,13 +564,17 @@ export function createWorld(scene, renderer, { gate = { x: 0, z: 0, width: 1 } }
   // Where falling water is hitting a pool, and how hard (0..1), for the rings it makes.
   const setDrip = (x, z, strength) => sandDrip.value.set(x, z, strength);
 
-  // Move the trail to a gate somewhere else (the layout map does this as the fence
-  // is dragged). The sand banked along the fence stays where it was first laid.
-  const setGate = (to) => {
-    sandTrail.value.x = to.x;
-    sandTrail.value.y = to.z;
-    fenceGap.value = (to.width ?? gate.width) / 2;
+  // Move the trail to a gate somewhere else, and change where the fence ends and what
+  // ground has shadows (the map does this as they are dragged). The sand banked along
+  // the fence, and the live sand itself, stay where they were first laid.
+  const setLayout = (to) => {
+    sandTrail.value.x = to.gate.x;
+    sandTrail.value.y = to.gate.z;
+    fenceGap.value = to.gate.width / 2;
+    fenceLimits.value.set(...to.fenceEnds);
+    shadowGround = to.shadows;
+    fitShadows();
   };
 
-  return { update, ground, terrain, setWater, setTime, setDrip, setGate };
+  return { update, ground, terrain, setWater, setTime, setDrip, setLayout };
 }

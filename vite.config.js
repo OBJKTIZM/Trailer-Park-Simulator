@@ -5,12 +5,19 @@ import { defineConfig } from 'vite';
 
 const LAYOUT_FILE = fileURLToPath(new URL('./src/layout.json', import.meta.url));
 
-// Lets the layout map (/layout.html) read and save src/layout.json while the dev
-// server is running. Saving it reloads the yard in any open tab. Not in builds.
+// Lets the map (/map.html) read and save src/layout.json while the dev server is
+// running. Saving it reloads the yard in any open tab. Not in builds.
 function layoutFile() {
   return {
     name: 'layout-file',
     apply: 'serve',
+    // A new layout would otherwise reload every page there is, the map among them.
+    // The pages that care are told instead (main.js, map-editor.js).
+    handleHotUpdate({ file, server }) {
+      if (file !== LAYOUT_FILE) return undefined;
+      server.ws.send({ type: 'custom', event: 'layout-saved' });
+      return [];
+    },
     configureServer(server) {
       server.middlewares.use('/__layout', async (req, res) => {
         try {
@@ -27,13 +34,31 @@ function layoutFile() {
           let body = '';
           for await (const chunk of req) body += chunk;
           const layout = JSON.parse(body);
-          if (!layout.fence || !layout.junk) throw new Error('not a layout');
+          // A tab left open from before the layout changed shape must not put it back.
+          if (layout.version !== 2) throw new Error('made by an older map: reload the page');
+          if (!layout.lot || !layout.fence || !Array.isArray(layout.things)) throw new Error('not a layout');
           await writeFile(LAYOUT_FILE, format(layout));
           res.end('saved');
         } catch (error) {
           res.statusCode = 400;
           res.end(String(error.message ?? error));
         }
+      });
+    },
+  };
+}
+
+// The map took over from these two pages.
+function movedPages() {
+  return {
+    name: 'moved-pages',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!/^\/(layout|lot)\.html(\?|$)/.test(req.url ?? '')) return next();
+        res.statusCode = 302;
+        res.setHeader('Location', '/map.html');
+        res.end();
       });
     },
   };
@@ -80,9 +105,8 @@ function format(layout) {
   const line = (value) => JSON.stringify(value).replace(/([:,])(?=\S)/g, '$1 ').replace(/^\{/, '{ ').replace(/\}$/, ' }');
   const rows = [];
   for (const [key, value] of Object.entries(layout)) {
-    if (key === 'junk') {
-      const inner = Object.entries(value).map(([name, spot]) => `    ${JSON.stringify(name)}: ${line(spot)}`);
-      rows.push(`  "junk": {\n${inner.join(',\n')}\n  }`);
+    if (Array.isArray(value)) {
+      rows.push(`  ${JSON.stringify(key)}: [\n${value.map((item) => `    ${line(item)}`).join(',\n')}\n  ]`);
     } else {
       rows.push(`  ${JSON.stringify(key)}: ${line(value)}`);
     }
@@ -92,5 +116,5 @@ function format(layout) {
 
 export default defineConfig({
   server: { port: 5183, strictPort: true },
-  plugins: [layoutFile(), shotFiles()],
+  plugins: [layoutFile(), movedPages(), shotFiles()],
 });

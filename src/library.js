@@ -10,11 +10,13 @@ import { makeFridge, makeWasher } from './props/appliances.js';
 import { ageable } from './aging.js';
 import { shadows } from './util.js';
 import { NEW_WEATHER } from './weather-mode.js';
-import { follow, layoutKeyFor, mountSwitcher, openTool } from './tools.js';
+import { follow, mountSwitcher, openTool } from './tools.js';
+import { assetNamed } from './assets.js';
+import { STRUCTURE_ASSETS } from './props/structures/index.js';
 import { mountTrashBench } from './trash-bench.js';
 
 // MOCKUP. An asset library for everything that turns up in the yard (dumped
-// junk, trash, mail and deliveries), at /library.html: a grid of 3D
+// junk, trash, mail and deliveries, and what stands on the lot), at /library.html: a grid of 3D
 // thumbnails down the left (drag its edge for 1 to 5 columns) and the selected
 // piece large beside it, on a plain studio backdrop, textured or as grey clay
 // with edge lines. Drag to turn it, scroll to zoom, double-click to reset, arrow
@@ -34,11 +36,12 @@ const SHOWN = 6; // samples shown for a piece that is different every time
 // ---------------------------------------------------------------- assets
 
 // The grid's sections, in order. Within each, pieces are alphabetical.
-const SECTIONS = ['junk', 'trash', 'mail', 'deliveries'];
+const SECTIONS = ['junk', 'trash', 'mail', 'deliveries', 'structures'];
 
 async function loadAssets() {
   const named = (section, kinds) => Object.entries(kinds).map(([name, make]) => ({ section, name, make }));
   const list = [
+    ...STRUCTURE_ASSETS.map(({ name, make, standIn }) => ({ section: 'structures', name, make, standIn })),
     ...named('junk', { television: makeTelevision, tyre: makeTyre, 'shopping trolley': makeTrolley, mattress: makeMattress }),
     ...named('trash', { ...TRASH_KINDS, 'rubbish bag': makeBag }),
     ...named('mail', MAIL_KINDS),
@@ -122,6 +125,7 @@ const AGING = { junk: 'junk', trash: 'rot', mail: 'paper', deliveries: 'cardboar
 // A copy as worn as one that has just turned up in the yard, the same every time.
 function wornCopy({ seed, obj, aging, ageWarp }) {
   const copy = obj.clone();
+  if (!aging) return copy; // structures are shown as they are built
   const real = Math.random;
   Math.random = seeded(seed + 500);
   try {
@@ -151,7 +155,8 @@ function signature(obj) {
 function variantsOf(asset) {
   if (asset.variants) return asset.variants;
   const found = new Map([[signature(asset.base.obj), asset.base]]);
-  for (let seed = 2; seed <= SAMPLES; seed++) {
+  // (A stand-in is the same every time, though it is built afresh.)
+  for (let seed = 2; seed <= SAMPLES && !asset.standIn; seed++) {
     const copy = build(asset, seed);
     const key = signature(copy.obj);
     if (!found.has(key)) found.set(key, copy);
@@ -325,15 +330,17 @@ function frame(sphere, { animate = true, keepAngle = false, dir = VIEW_DIR, air 
   tween = { t: 0, fromTarget: controls.target.clone(), fromPosition: camera.position.clone(), target, position };
 }
 
+// The map can show a piece that can be placed, and the parcel, as its box pile.
+const onMap = (name) => name === 'parcel' || !!assetNamed(name);
+
 // quiet: the pick came from elsewhere (the map, or a link), so don't pass it on.
 function select(index, { animate = true, quiet = false } = {}) {
   index = (index + assets.length) % assets.length;
   if (index === current) return;
   current = index;
   const asset = assets[index];
-  const onMap = layoutKeyFor(asset.name, asset.section);
-  document.querySelector('#onMap').hidden = !onMap;
-  if (!quiet) follow.send({ library: asset.name, layout: onMap });
+  document.querySelector('#onMap').hidden = !onMap(asset.name);
+  if (!quiet) follow.send(asset.name);
   variantsOf(asset);
   for (const a of assets) a.card.setAttribute('aria-current', String(a === asset));
   asset.card.scrollIntoView({ block: 'nearest', behavior: animate ? 'smooth' : 'auto' });
@@ -358,7 +365,7 @@ function show({ animate = true, keepAngle = false } = {}) {
     stage.show(copyOf(variant), variant.sphere);
     sphere = variant.sphere;
     const size = variant.box.getSize(new THREE.Vector3());
-    document.querySelector('#size').textContent = `${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m`;
+    document.querySelector('#size').textContent = `${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m${asset.standIn ? ' · stand-in, no model yet' : ''}`;
   }
   stage.holder.children[0].scale.setScalar(keepAngle ? 1 : 0.94);
   frame(sphere, { animate, keepAngle, dir: mode === 'lineup' ? LINEUP_DIR : VIEW_DIR, air: mode === 'lineup' ? 1.05 : 1.35 });
@@ -568,8 +575,8 @@ function buildGrid() {
       grid.append(heading);
     }
     const card = document.createElement('button');
-    card.className = 'card';
-    card.title = asset.name;
+    card.className = `card${asset.standIn ? ' stand-in' : ''}`;
+    card.title = asset.standIn ? `${asset.name} (stand-in)` : asset.name;
     card.setAttribute('aria-label', asset.name);
     const c = document.createElement('canvas');
     c.width = c.height = THUMB;
@@ -713,13 +720,13 @@ function fromHash({ animate = true } = {}) {
 fromHash({ animate: false });
 window.addEventListener('hashchange', () => fromHash());
 // Follow the map: whatever is picked there gets picked here.
-follow.listen(({ library: name }) => {
+follow.listen((name) => {
   const index = assets.findIndex((a) => a.name === name);
   if (index >= 0) select(index, { quiet: true });
 });
 document.querySelector('#onMap').addEventListener('click', () => {
   const asset = assets[current];
-  openTool('layout', layoutKeyFor(asset.name, asset.section));
+  openTool('map', asset.name);
 });
 renderer.setAnimationLoop(draw);
 findVariants();

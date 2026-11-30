@@ -87,10 +87,11 @@ const castsShadow = (mesh) => {
 
 const NEW_FENCE = 0.3; // its age before any decay: it was no new fence to start with
 
-// A low chain-link yard fence running along x, about three feet high, with one
-// walk gate. The gate hangs on its right-hand post, closes against a fork latch on
+// A low chain-link yard fence running along x from `from` to `to`, about three feet
+// high, with one walk gate. `round`, { depth, height }, carries it on round the sides
+// and back of the lot behind. The gate hangs on its right-hand post, closes against a fork latch on
 // the left, and stands open into the yard (toward -z, away from the camera).
-export function createFence({ z = -1.9, halfLength = 16, gateCenter = 0, gateWidth = 1.0, height = 0.92, open = 1.25 } = {}) {
+export function createFence({ z = -1.9, from: start = -16, to: end = 16, round = null, gateCenter = 0, gateWidth = 1.0, height = 0.92, open = 1.25 } = {}) {
   const group = new THREE.Group();
   group.position.z = z;
 
@@ -148,9 +149,9 @@ export function createFence({ z = -1.9, halfLength = 16, gateCenter = 0, gateWid
   const hingeX = gateCenter + gateWidth / 2;
   const frame = [];
   const posts = [];
-  for (const [from, to] of [[latchX, -halfLength], [hingeX, halfLength]]) {
+  for (const [from, to] of [[latchX, start], [hingeX, end]]) {
     const len = Math.abs(to - from);
-    const bays = Math.ceil(len / 2.4);
+    const bays = Math.max(2, Math.ceil(len / 2.4)); // at least one bay is free to sag
     for (let k = 0; k <= bays; k++) {
       const x = from + ((to - from) * k) / bays;
       frame.push((k === 0 ? stout : thin).clone().translate(x, 0, 0)); // the gate posts are stouter
@@ -167,15 +168,31 @@ export function createFence({ z = -1.9, halfLength = 16, gateCenter = 0, gateWid
   group.add(
     new THREE.Mesh(
       mergeGeometries([
-        sheet(-halfLength, latchX, MESH_Y0, MESH_Y1),
+        sheet(start, latchX, MESH_Y0, MESH_Y1),
         sheet(hingeX, HOLE.x0, MESH_Y0, MESH_Y1),
         sheet(HOLE.x0, HOLE.x1, HOLE.top, MESH_Y1),
         sheet(HOLE.x1, SAG.from, MESH_Y0, MESH_Y1),
-        sheet(SAG.to, halfLength, MESH_Y0, MESH_Y1),
+        ...(end - SAG.to > 0.01 ? [sheet(SAG.to, end, MESH_Y0, MESH_Y1)] : []),
       ]),
       mesh,
     ),
   );
+
+  // --- The rest of the way round: plain runs down both sides and along the back.
+  if (round) {
+    const post = masks(mergeGeometries([tube(0.024, round.height + 0.08).translate(0, (round.height + 0.08) / 2, 0), new THREE.SphereGeometry(0.03, 8, 6).translate(0, round.height + 0.08, 0)]));
+    const along = (x0, z0, x1, z1) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const turn = -Math.atan2(z1 - z0, x1 - x0);
+      const bays = Math.max(1, Math.ceil(len / 2.4));
+      for (let k = 1; k <= bays; k++) frame.push(post.clone().translate(x0 + ((x1 - x0) * k) / bays, 0, z0 + ((z1 - z0) * k) / bays));
+      frame.push(masks(rail(0.017, len)).translate(len / 2, round.height, 0).rotateY(turn).translate(x0, 0, z0));
+      group.add(new THREE.Mesh(sheet(0, len, MESH_Y0, round.height - 0.02).rotateY(turn).translate(x0, 0, z0), mesh));
+    };
+    along(start, 0, start, -round.depth);
+    along(start, -round.depth, end, -round.depth);
+    along(end, -round.depth, end, 0);
+  }
 
   // --- The sagging bay: its ties to the top rail have gone, and the mesh has
   // slumped and bellied out the far side, the way the wind and the bags push it.
@@ -406,6 +423,8 @@ export function createFence({ z = -1.9, halfLength = 16, gateCenter = 0, gateWid
       }),
     ],
   ];
+  // Only those there is fence for.
+  hung.splice(0, hung.length, ...hung.filter(([x]) => x > start + 0.3 && x < end - 0.3));
   for (const [x, y, lean, sign] of hung) {
     sign.position.set(x, y, 0.03);
     sign.rotation.z = lean;
@@ -435,7 +454,7 @@ export function createFence({ z = -1.9, halfLength = 16, gateCenter = 0, gateWid
   const snagged = [];
   for (let i = 0; i < 9; i++) {
     let x;
-    do x = rand(-6.5, 5.6);
+    do x = rand(Math.max(-6.5, start + 0.2), Math.min(5.6, end - 0.2));
     while (Math.abs(x - gateCenter) < gateWidth / 2 + 0.3);
     const isBag = i < 2;
     const mesh = isBag
@@ -535,8 +554,8 @@ export function createFence({ z = -1.9, halfLength = 16, gateCenter = 0, gateWid
     return hooks;
   };
   // Each starts with a bit hanging down the gate post, and wanders off along the rail.
-  lightString([[latchX - 0.045, 0.34], [latchX - 0.04, height + 0.05], ...hooksAlong(latchX - 0.5, -6.9, -3.2)], { deadTail: false, faulty: -4.9 });
-  lightString([[hingeX + 0.045, 0.5], [hingeX + 0.04, height + 0.05], ...hooksAlong(hingeX + 0.45, 3.5, 99)], { tail: 1.5 });
+  lightString([[latchX - 0.045, 0.34], [latchX - 0.04, height + 0.05], ...hooksAlong(latchX - 0.5, Math.max(-6.9, start + 0.1), -3.2)], { deadTail: false, faulty: -4.9 });
+  lightString([[hingeX + 0.045, 0.5], [hingeX + 0.04, height + 0.05], ...hooksAlong(hingeX + 0.45, Math.min(3.5, end - 0.1), 99)], { tail: 1.5 });
 
   const glow = { value: 0 };
   const bulbMat = new THREE.MeshStandardMaterial({ roughness: 0.22 });

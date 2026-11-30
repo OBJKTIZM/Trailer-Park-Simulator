@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Map</title>
+    <style>
+      /* Same look as the library (library.html). */
+      :root {
+        --bg: #e9e4da;
+        --bg-deep: #d6cfc1;
+        --ink: #2b2720;
+        --ink-soft: rgba(43, 39, 32, 0.62);
+        --line: rgba(43, 39, 32, 0.14);
+        --card: #f3efe7;
+        --accent: #ffb23f;
+        --warn: #8a2a12;
+        --side: 234px;
+        --top: 46px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #cdb98f; color: var(--ink); font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
+      [hidden] { display: none !important; }
+      button, input, select { font: inherit; color: inherit; }
+      button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+      .panel { position: fixed; top: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--bg) 60%, var(--bg-deep)); }
+      #panel { left: 0; width: var(--side); box-shadow: 1px 0 0 rgba(0, 0, 0, 0.06); }
+      .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+      .scroll::-webkit-scrollbar { display: none; }
+      .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 8px; }
+
+      .pill { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.62); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+      .pill button { font-size: 12px; border: 0; padding: 4px 9px; border-radius: 999px; background: none; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+      .pill button:hover:enabled { color: var(--ink); }
+      .pill button[aria-pressed='true'], .pill button[aria-selected='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+      .pill .icon, .icon { display: grid; place-items: center; width: 30px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-soft); cursor: pointer; }
+      .icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .icon:hover { color: var(--ink); }
+      .icon[aria-pressed='true'], .icon[aria-expanded='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+      .icon:disabled { opacity: 0.4; cursor: default; color: var(--ink-soft); }
+      #save:enabled { background: var(--ink); color: #fff; }
+      #save .done, #save.saved .todo { display: none; }
+      #save.saved .done { display: block; }
+      #save.saved:disabled { opacity: 1; color: #3f7d3a; }
+
+      /* Left: what is placed, and what can be. */
+      .grid { display: grid; grid-template-columns: repeat(2, 96px); gap: 10px; padding: 6px 16px 24px; }
+      .section { grid-column: 1 / -1; margin: 12px 2px -2px; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+      .section:first-child { margin-top: 0; }
+      .card { position: relative; width: 96px; padding: 0; border: 0; border-radius: 12px; background: var(--card); cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); transition: box-shadow 160ms ease; touch-action: none; overflow: hidden; }
+      .card canvas { width: 96px; height: 80px; display: block; object-fit: cover; pointer-events: none; }
+      .card span { display: block; padding: 0 6px 6px; font-size: 11px; line-height: 1.2; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .card span::first-letter, .tag::first-letter, #name::first-letter { text-transform: uppercase; }
+      .card:hover { box-shadow: 0 5px 14px rgba(0, 0, 0, 0.13); }
+      .card[aria-current='true'] { box-shadow: 0 0 0 2px var(--ink), 0 8px 18px rgba(0, 0, 0, 0.12); }
+      .card.stand-in { outline: 1.5px dashed rgba(43, 39, 32, 0.4); outline-offset: -1.5px; }
+      .card.moved::after { content: ''; position: absolute; right: 8px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); } /* changed since the last save */
+      #addGrid .card { cursor: grab; }
+      .hint { margin: 0; padding: 0 18px 8px; font-size: 11px; color: var(--ink-soft); }
+
+      /* Along the top: the main app's pages, and what can be done to the whole map. */
+      #top { position: fixed; left: var(--side); right: 0; top: 0; height: var(--top); z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; background: var(--bg); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08); }
+      #top .tools { position: static; transform: none; flex: none; }
+      #top .right { display: flex; align-items: center; gap: 6px; flex: none; }
+      #details { position: relative; }
+      #details.warn::after { content: ''; position: absolute; right: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #c2410c; }
+
+      /* Middle: the plan and the camera, side by side. One canvas is behind both. */
+      #stage { position: fixed; left: var(--side); right: 0; top: var(--top); bottom: 0; overflow: hidden; }
+      #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+      .pane { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+      .pane > .hit, #over, #labels { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .hit { touch-action: none; }
+      #over, #labels { pointer-events: none; overflow: hidden; }
+      #over text { font-family: inherit; }
+      #over .edge { pointer-events: stroke; stroke: transparent; fill: none; stroke-width: 11px; }
+      #over .edge:hover { stroke: rgba(255, 178, 63, 0.75); }
+      #over .corner { pointer-events: all; fill: #fff; stroke: #c97800; stroke-width: 1.5px; }
+      .tag { position: absolute; left: 0; top: 0; padding: 1px 7px; pointer-events: auto; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 999px; background: rgba(243, 239, 231, 0.85); font-size: 11px; white-space: nowrap; touch-action: none; }
+      .tag.handle { background: rgba(255, 220, 160, 0.85); }
+      .tag.stand-in { box-shadow: inset 0 0 0 1px rgba(43, 39, 32, 0.35); }
+      .tag.selected { background: var(--ink); color: #fff; }
+      body.no-labels .tag:not(.selected) { display: none; }
+      #shot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 0 0 2.5px rgba(43, 39, 32, 0.35); }
+
+      /* Each view's own tools, along its top. */
+      .paneBar { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; justify-content: space-between; gap: 6px; pointer-events: none; }
+      .paneBar > * { pointer-events: auto; }
+      .paneBar .pill:has(> button[hidden]:only-child) { display: none; }
+      .paneBar select { border: 0; border-radius: 999px; padding: 2px 4px 2px 8px; font-size: 12px; background: none; color: var(--ink); cursor: pointer; }
+      .pop { position: absolute; z-index: 4; padding: 8px; border-radius: 12px; background: var(--card); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+      #layers { left: 10px; top: 50px; display: flex; flex-direction: column; min-width: 150px; }
+      #layers button { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); text-align: left; cursor: pointer; }
+      #layers button:hover { background: rgba(43, 39, 32, 0.06); }
+      #layers button::before { content: ''; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(43, 39, 32, 0.35); }
+      #layers button[aria-pressed='true'] { color: var(--ink); }
+      #layers button[aria-pressed='true']::before { background: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 0 0 3px var(--card); }
+
+      #divider { position: absolute; top: 0; bottom: 0; width: 14px; margin-left: -7px; cursor: col-resize; touch-action: none; z-index: 2; }
+      #divider::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: rgba(43, 39, 32, 0.45); }
+      #divider::after { content: ''; position: absolute; left: 4px; top: calc(50% - 22px); width: 6px; height: 44px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); }
+      #divider:hover::after, #divider:focus-visible::after, body.resizing #divider::after { background: var(--accent); }
+      #divider:focus-visible { outline: none; }
+      body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; }
+      /* A view that has been put away. */
+      .putAway { position: absolute; top: 10px; z-index: 2; width: 42px; height: 36px; padding: 0; border: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.9); color: var(--ink); cursor: pointer; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); }
+      .putAway svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .putAway:hover { background: #fff; width: 48px; }
+      #openPlan { left: 0; border-radius: 0 18px 18px 0; }
+      #openCamera { right: 0; border-radius: 18px 0 0 18px; }
+      body.no-plan #cameraPane .paneBar { left: 54px; }
+
+      /* What is selected, and what can be done with it. */
+      #chip { position: absolute; bottom: 12px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 2px; max-width: calc(100% - 16px); padding: 3px 4px 3px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18); }
+      #chipName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; margin-right: 6px; }
+      #chipName::first-letter { text-transform: uppercase; }
+      #chip .badge { margin: 0 4px 0 0; white-space: nowrap; }
+
+      /* The measurements, opened from the ruler along the top. */
+      #inspector { position: fixed; right: 10px; top: calc(var(--top) + 52px); width: 266px; max-height: calc(100% - var(--top) - 64px); overflow-y: auto; scrollbar-width: thin; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+      #inspector .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      #inspector .pill { flex: none; box-shadow: inset 0 0 0 1px var(--line); }
+      h1 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+      h2 { margin: 0 0 6px; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+      .badge { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 999px; font-size: 11px; background: rgba(43, 39, 32, 0.09); }
+      .badge.warn { background: #f6dfa8; color: #5f3a00; }
+      .fields { display: flex; flex-direction: column; gap: 6px; }
+      .field { display: grid; grid-template-columns: 1fr 70px 16px; align-items: center; gap: 6px; color: var(--ink-soft); }
+      .field input { width: 100%; padding: 4px 6px; border: 0; border-radius: 7px; background: #fff; color: var(--ink); font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--line); }
+      .note { margin: 0; color: var(--ink-soft); font-size: 12px; }
+      .warn-text { color: var(--warn); }
+      .buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+      .buttons button { border: 0; border-radius: 8px; padding: 6px 11px; font-size: 12px; background: var(--card); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
+      .buttons button:hover { box-shadow: inset 0 0 0 1px rgba(43, 39, 32, 0.4); }
+      #facts { margin: 0; font-variant-numeric: tabular-nums; }
+      #facts dt::first-letter { text-transform: uppercase; }
+      #facts dt { margin-top: 7px; color: var(--ink-soft); font-size: 11px; }
+      #facts dt:first-child { margin-top: 0; }
+      #facts dd { margin: 0; overflow-wrap: anywhere; }
+      #notices { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 3; width: max-content; max-width: min(420px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 8px; }
+      #import, #problems { padding: 10px 14px; border-radius: 12px; background: #f8e7bd; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16); }
+      #import p { margin: 0 0 8px; }
+      #problems { color: var(--warn); white-space: pre-wrap; overflow-wrap: anywhere; }
+      #problems:empty { display: none; }
+
+      #help { position: fixed; inset: auto; right: 10px; top: calc(var(--top) + 8px); margin: 0; padding: 14px 18px; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); font-size: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); }
+      #help dl { display: grid; grid-template-columns: auto auto; gap: 3px 16px; margin: 0; }
+      #help dt { color: var(--ink-soft); }
+      #help dd { margin: 0; }
+      #help i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; opacity: 0.75; }
+      @media (max-width: 760px) { :root { --side: 128px; } .grid { grid-template-columns: 96px; } }
+    </style>
+  </head>
+  <body>
+    <aside id="panel" class="panel" aria-label="Things">
+      <div class="bar">
+        <div class="pill" role="tablist" aria-label="Things">
+          <button id="tabPlaced" role="tab" aria-selected="true" aria-controls="placed">Placed</button>
+          <button id="tabAdd" role="tab" aria-selected="false" aria-controls="add">Add</button>
+        </div>
+      </div>
+      <div id="placed" class="scroll" role="tabpanel" aria-labelledby="tabPlaced"><div id="placedGrid" class="grid"></div></div>
+      <div id="add" class="scroll" role="tabpanel" aria-labelledby="tabAdd" hidden>
+        <p class="hint">Drag onto the map, or click. Dashed ones are stand-ins: they have no model yet and do not show in the game.</p>
+        <div id="addGrid" class="grid"></div>
+      </div>
+    </aside>
+
+    <header id="top">
+      <div class="right">
+        <div class="pill" role="group" aria-label="Changes">
+          <button id="undo" class="icon" title="Undo (⌘Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14" /><path d="M4 9.5h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
+          <button id="redo" class="icon" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5L20 9.5 15.5 14" /><path d="M20 9.5H10a5.5 5.5 0 0 0 0 11h3" /></svg></button>
+          <button id="revert" class="icon" title="Back to what is saved" aria-label="Back to what is saved" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3.5 3.5v5h5" /><path d="M12 7.5V12l3 2" /></svg></button>
+          <button id="save" class="icon" title="Save (⌘S)" aria-label="Save" disabled><svg class="todo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /><path d="M8 4v5h7V4M8 20v-6h8v6" /></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
+        </div>
+        <div class="pill">
+          <button id="details" class="icon" title="Measurements (I)" aria-label="Measurements" aria-expanded="false" aria-controls="inspector"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5L15.5 3 21 8.5 8.5 21z" /><path d="M7 11.5l2 2M10 8.5l2.8 2.8M13 5.5l2 2" /></svg></button>
+          <button id="helpButton" class="icon" popovertarget="help" title="Help" aria-label="Help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4" /><path d="M12 17.5v.01" /></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="view"></canvas>
+      <section id="planPane" class="pane" aria-label="Plan">
+        <div id="planHit" class="hit"></div>
+        <svg id="over" aria-hidden="true"></svg>
+        <div id="labels"></div>
+        <div class="paneBar">
+          <div class="pill" role="group" aria-label="Plan tools">
+            <button id="layersButton" class="icon" title="What is shown" aria-label="What is shown" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5L21 8l-9 4.5L3 8z" /><path d="M3.5 12.2L12 16.5l8.5-4.3M3.5 16.2L12 20.5l8.5-4.3" /></svg></button>
+            <button id="tilt" class="icon" title="Tilt (T)" aria-label="Tilt" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l3 11H3z" /><path d="M4.6 12.5h14.8M12 7v11" /></svg></button>
+            <button id="fitAll" class="icon" title="Fit everything (F)" aria-label="Fit everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+            <button id="fitYard" class="icon" title="Fit the yard (Y)" aria-label="Fit the yard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l2-2 2 2v11M10 20V9l2-2 2 2v11M16 20V9l2-2 2 2v11M3 12.5h18M3 17h18" /></svg></button>
+          </div>
+          <div class="pill"><button id="hidePlan" class="icon" title="Put the plan away" aria-label="Put the plan away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button></div>
+        </div>
+        <div id="layers" class="pop" role="group" aria-label="What is shown" hidden></div>
+      </section>
+      <section id="cameraPane" class="pane" aria-label="3D view">
+        <div id="cameraHit" class="hit"></div>
+        <div id="shot" hidden></div>
+        <div class="paneBar">
+          <div class="pill" role="group" aria-label="3D view tools">
+            <select id="cams" aria-label="Where the camera stands" title="Where the camera stands"></select>
+            <button id="standIns" class="icon" title="Show stand-ins here. The game never does" aria-label="Show stand-ins" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v9H4z" stroke-dasharray="3 2.6" /></svg></button>
+          </div>
+          <div class="pill"><button id="hideCamera" class="icon" title="Put the 3D view away" aria-label="Put the 3D view away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button></div>
+        </div>
+      </section>
+      <div id="divider" role="separator" aria-orientation="vertical" aria-label="Width of the plan" tabindex="0" title="Drag to resize; double-click to even up"></div>
+      <button id="openPlan" class="putAway" title="Bring back the plan" aria-label="Bring back the plan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5l5.5-2.5 6 2.5 5.5-2.5v13.5l-5.5 2.5-6-2.5-5.5 2.5z" /><path d="M9 4v13.5M15 6.5V20" /></svg></button>
+      <button id="openCamera" class="putAway" title="Bring back the 3D view" aria-label="Bring back the 3D view" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></svg></button>
+      <div id="chip" hidden>
+        <span id="chipName"></span><span id="chipBadge" class="badge"></span>
+        <button id="duplicate" class="icon" title="Duplicate (⌘D)" aria-label="Duplicate"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2" /><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5" /></svg></button>
+        <button id="remove" class="icon" title="Remove (Delete)" aria-label="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.2 11v5.5M13.8 11v5.5" /></svg></button>
+        <button id="inLibrary" class="icon" title="View in library" aria-label="View in library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L17 7M9 7h8v8" /></svg></button>
+      </div>
+      <div id="notices">
+        <div id="problems" role="status"></div>
+        <div id="import" hidden>
+          <p>This browser has a lot plan from the old lot page.</p>
+          <div class="buttons"><button id="importYes">Bring it in</button><button id="importNo">Leave it</button></div>
+        </div>
+      </div>
+    </main>
+
+    <aside id="inspector" class="pop" aria-label="Measurements" hidden>
+      <div class="head">
+        <div><h1 id="name"></h1><span id="badge" class="badge"></span></div>
+        <div id="units" class="pill" role="group" aria-label="Units"><button data-unit="ft">ft</button><button data-unit="m">m</button></div>
+      </div>
+      <div id="fields" class="fields"></div>
+      <p id="note" class="note"></p>
+      <section id="factsBox"><h2>About the lot</h2><dl id="facts"></dl></section>
+    </aside>
+
+    <div id="help" popover>
+      <dl>
+        <dt>Drag</dt><dd>move a thing, or its name tag</dd>
+        <dt>Drag an edge of the lot</dt><dd>resize it</dd>
+        <dt>Drag a corner of a stand-in</dt><dd>resize it</dd>
+        <dt>Alt while dragging</dt><dd>finer steps</dd>
+        <dt>Click again</dt><dd>reach what is underneath</dd>
+        <dt>Round handle</dt><dd>turn (Shift: 15° steps)</dd>
+        <dt>Arrows</dt><dd>nudge (Shift: less)</dd>
+        <dt>Q / E</dt><dd>turn (Shift: 1°)</dd>
+        <dt>⌘D, Delete</dt><dd>duplicate, remove</dd>
+        <dt>Right- or Space-drag</dt><dd>pan</dd>
+        <dt>Scroll</dt><dd>zoom</dd>
+        <dt>F / Y</dt><dd>fit everything / the yard</dd>
+        <dt>V</dt><dd>both views, plan only, 3D only</dd>
+        <dt>T, G, I</dt><dd>tilt, growth, measurements</dd>
+        <dt><i style="background: #6b4210"></i></dt><dd>box pile, darker fills first</dd>
+        <dt><i style="background: #141414"></i></dt><dd>bag heap at its widest</dd>
+        <dt><i style="background: #8a3412"></i></dt><dd>trash spilled from the can</dd>
+        <dt><i style="background: #fff"></i></dt><dd>mail heap, and strays</dd>
+        <dt><i style="background: #2f74c0"></i></dt><dd>puddles once the leak is bad</dd>
+      </dl>
+    </div>
+    <script type="module" src="/src/map-editor.js"></script>
+  </body>
+</html>

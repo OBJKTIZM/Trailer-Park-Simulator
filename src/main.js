@@ -19,11 +19,12 @@ import { makePackage } from './props/packages.js';
 import { makeFridge, makeWasher } from './props/appliances.js';
 import { makeMattress, makeTelevision, makeTrolley, makeTyre } from './props/junk.js';
 import { JUNK_ASSETS } from './props/junk/index.js';
+import { STRUCTURE_ASSETS } from './props/structures/index.js';
 import { makeLightTrash, makeTrash } from './props/trash.js';
 import { makeBag } from './props/bags.js';
 import { Sim } from './sim.js';
 import LAYOUT from './layout.json';
-import { BAG_ARC, BOX_CENTRE, BOX_LITTER, bagAllowed, deg, GATE_WIDTH, junkSpot, LID_ANGLE, SPILL_ARC, toYard } from './layout.js';
+import { BAG_ARC, BOX_CENTRE, BOX_LITTER, bagAllowed, CAMERA_REACH, deg, fenceOptions, GATE_WIDTH, LID_ANGLE, SPILL_ARC, spotOf, toYard, VIEW_Z, worldOptions, YARD_VIEW } from './layout.js';
 import { easeIn, easeOut, gauss, pick, rand, randomQuat, smoothstep, TAU } from './util.js';
 
 // ---------------------------------------------------------------- tuning
@@ -84,7 +85,7 @@ const SINK = {
   bags: { softCap: 24, sinkSeconds: 50 },
 };
 
-// Where everything stands is in layout.json (edit it with /layout.html); the
+// Where everything stands is in layout.json (edit it with /map.html); the
 // directions round the can that trash and bags go in are in layout.js.
 
 const BURST_PER_SECOND = 1 / 22; // chance that a bag with another on top of it splits
@@ -124,7 +125,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
-const world = createWorld(scene, renderer, { gate: { x: GATE_X, z: FENCE_Z, width: GATE_WIDTH } });
+const world = createWorld(scene, renderer, worldOptions(LAYOUT));
 const post = createPost(renderer, scene, camera);
 const terrain = world.terrain;
 const effects = createEffects(scene);
@@ -146,7 +147,7 @@ boxFrame.updateMatrixWorld();
 const boxQuat = boxFrame.quaternion.clone();
 const boxCentre = toYard(LAYOUT.boxes, ...BOX_CENTRE); // where the water pools among the boxes
 
-const fence = createFence({ z: FENCE_Z, gateCenter: GATE_X, gateWidth: GATE_WIDTH });
+const fence = createFence(fenceOptions(LAYOUT));
 const poles = createPoles(LAYOUT.lampPost);
 const waterMain = createWaterMain(LAYOUT.waterMain);
 
@@ -161,7 +162,7 @@ for (let z = -4.6; z < 4.6; z += 0.4) {
   }
 }
 // ...and along the foot of the fence, where nothing disturbs it.
-for (let x = -6.6; x < 5.7; x += 0.28) {
+for (let x = Math.max(-6.6, LAYOUT.lot.left); x < Math.min(5.7, LAYOUT.lot.right); x += 0.28) {
   if (Math.abs(x - GATE_X) < GATE_WIDTH / 2 + 0.25 || Math.random() < 0.4) continue;
   verge.push({ x: x + rand(-0.1, 0.1), z: FENCE_Z + rand(-0.14, 0.14), inner: 0, outer: 0.07, tufts: 1 });
 }
@@ -184,14 +185,12 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.enablePan = false;
 controls.minDistance = 1.5;
-controls.maxDistance = 20;
+controls.maxDistance = CAMERA_REACH;
 controls.maxPolarAngle = Math.PI / 2 - 0.04;
 
 // What the standing view has to take in, measured on the ground at the depth of the
 // mailbox: from `left` to `right`, and forward as far as `front`. It starts as the
 // yard alone and grows to the right and toward the camera as junk is dumped there.
-const VIEW_Z = 0.2;
-const YARD_VIEW = { left: -4.65, right: 3.35, front: 0 };
 const view = { ...YARD_VIEW }; // what it takes in now
 const viewLag = { ...YARD_VIEW }; // eased in two steps, so it starts and stops gently
 let viewDistance = 8; // camera to centre, as last framed
@@ -506,7 +505,7 @@ const packages = sim.addSource({
   },
 });
 
-// --- Appliances: one of each at a time, dropped from the sky on a pallet.
+// --- Appliances: one at a time in each place, dropped from the sky on a pallet.
 
 // `spot` is a place in the yard, [x, z], and `turn` which way it faces.
 function skyDrop(name, make, spot, turn, firstAfter, { interval = APPLIANCE_EVERY, age = AGE.appliance } = {}) {
@@ -544,13 +543,41 @@ function skyDrop(name, make, spot, turn, firstAfter, { interval = APPLIANCE_EVER
   });
 }
 
-const fridge = skyDrop('fridge', makeFridge, [LAYOUT.fridge.x, LAYOUT.fridge.z], deg(LAYOUT.fridge.rot), 0.3);
-const washer = skyDrop('washer', makeWasher, [LAYOUT.washer.x, LAYOUT.washer.z], deg(LAYOUT.washer.rot), 0.65);
+// The layout can have any number of each thing. Later copies turn up after the first
+// by this much of the usual wait.
+const NEXT_COPY = 0.6;
+// The places the layout has for one asset: [{ spot, turn, copy }].
+const placesFor = (name) =>
+  LAYOUT.things
+    .filter((thing) => thing.asset === name)
+    .map((thing, copy) => {
+      const { x, z, turn } = spotOf(LAYOUT, thing);
+      return { spot: [x, z], turn, copy };
+    });
 
-// --- Dumped junk: one of each, turning up now and then. Most of it lands on the far
-// side of the bag heap, a few pieces elsewhere: where each goes, and which way it
-// faces, is in layout.json. The newer pieces are files in props/junk/, found by
-// name; one that is missing, not marked ready, or has no place in the layout is left out.
+const appliances = [
+  ['fridge crate', makeFridge, 0.3],
+  ['washer crate', makeWasher, 0.65],
+].flatMap(([name, make, firstAfter]) => placesFor(name).map(({ spot, turn, copy }) => skyDrop(name, make, spot, turn, firstAfter + copy * NEXT_COPY)));
+
+// --- Structures on the lot. The ones with no model yet are left out (see
+// props/structures/): they are only there to plan with, on the map.
+for (const { name, make } of STRUCTURE_ASSETS.filter((asset) => !asset.standIn)) {
+  for (const { spot, turn } of placesFor(name)) {
+    const { obj } = make();
+    obj.position.set(spot[0], 0, spot[1]);
+    obj.rotation.y = turn;
+    obj.traverse((o) => {
+      if (o.isMesh) o.castShadow = o.receiveShadow = true;
+    });
+    scene.add(obj);
+  }
+}
+
+// --- Dumped junk, turning up now and then. Most of it lands on the far side of the
+// bag heap, a few pieces elsewhere: where each goes, and which way it faces, is in
+// layout.json. The newer pieces are files in props/junk/, found by name; one that is
+// missing, not marked ready, or has no place in the layout is left out.
 const dumped = (name) => JUNK_ASSETS.find((asset) => asset.meta.name === name);
 
 // [name, factory, first one after this many JUNK_EVERYs, how much of its footprint
@@ -559,7 +586,7 @@ const JUNK = [
   // Right of the bag heap. Tall things stand at the back, and nothing tall stands in
   // front of the carpet's unrolled end.
   ['tyre', makeTyre, 0.5],
-  ['trolley', makeTrolley, 0.8],
+  ['shopping trolley', makeTrolley, 0.8],
   ['oil drum', null, 1.1, 0.5, 0.04],
   ['mattress', makeMattress, 1.4], // leaning on the fence
   ['cooker', null, 2.0, 0.4, 0.04],
@@ -577,10 +604,17 @@ const JUNK = [
   ['gas bottle', null, 4.7, 0.6, 0.03],
   ['garden chair', null, 5.0, 0.5, 0.03],
 ]
-  .map(([name, make, ...rest]) => [name, make ?? dumped(name)?.make, junkSpot(LAYOUT, name), ...rest])
-  .filter(([, make, spot]) => make && spot);
-const junk = JUNK.map(([name, make, spot, firstAfter, bankShare = 0.9, bankHeight = 0.05]) =>
-  Object.assign(skyDrop(name, make, [spot.x, spot.z], spot.turn, firstAfter, { interval: JUNK_EVERY, age: AGE.junk }), { bankShare, bankHeight }),
+  .map(([name, make, ...rest]) => [name, make ?? dumped(name)?.make, ...rest])
+  .filter(([, make]) => make);
+// Finished pieces not listed above come last, if the layout has a place for them.
+let last = Math.max(...JUNK.map(([, , firstAfter]) => firstAfter));
+for (const { meta, make } of JUNK_ASSETS) {
+  if (!JUNK.some(([name]) => name === meta.name)) JUNK.push([meta.name, make, (last += 0.3), 0.5, 0.03]);
+}
+const junk = JUNK.flatMap(([name, make, firstAfter, bankShare = 0.9, bankHeight = 0.05]) =>
+  placesFor(name).map(({ spot, turn, copy }) =>
+    Object.assign(skyDrop(name, make, spot, turn, firstAfter + copy * NEXT_COPY, { interval: JUNK_EVERY, age: AGE.junk }), { bankShare, bankHeight }),
+  ),
 );
 
 // What the standing view must take in for the junk that has landed: how far to
@@ -1042,7 +1076,7 @@ function updateFenceLitter(simDt, gust) {
           for (;;) {
             // Things collect at the posts, and thin out between them.
             const x = pick(fence.posts).x + gauss() * 0.36;
-            if (Math.abs(x) > 6.4 || Math.abs(x - GATE_X) < GATE_WIDTH / 2 + 0.1) continue;
+            if (Math.abs(x) > 6.4 || x < LAYOUT.lot.left || x > LAYOUT.lot.right || Math.abs(x - GATE_X) < GATE_WIDTH / 2 + 0.1) continue;
             return new THREE.Vector3(x, 0, FENCE_Z + 0.04 + item.footR * 0.6 + Math.abs(gauss()) * 0.1);
           }
         },
@@ -1124,7 +1158,7 @@ function shapeSand(dt) {
     if (!box.sinking && puddle < 0.5) terrain.mound(p.x, p.z, r, banked(box, Math.min(0.14, 0.4 * box.size.h)) * (1 - puddle * 2), 0.22);
   });
   updateTopples(dt);
-  for (const item of [...fridge.inside, ...washer.inside]) {
+  for (const item of appliances.flatMap((source) => source.inside)) {
     if (item.state === 'resting') terrain.mound(item.home.x, item.home.z, item.footprint, banked(item, 0.12), 0.28);
   }
   // Junk is lower and heavier: the sand banks up round it and it beds in.
@@ -1426,7 +1460,7 @@ function draw(dt = 1 / 60) {
 }
 
 // ?skip=5 starts the yard five days in, to see how things have piled up without
-// waiting (useful after moving things about with /layout.html). Each run piles up
+// waiting (useful after moving things about with /map.html). Each run piles up
 // a little differently. The time is run through quickly before the first frame.
 function skipAhead(days) {
   const before = speed;
@@ -1473,9 +1507,10 @@ if (import.meta.env.DEV) {
     }
     return (performance.now() - t0) / frames;
   };
-  window.entropy = { fence, junk, sim, mail, packages, fridge, washer, trash, bags, step, draw, benchmark, post, gustNow, renderer, camera, scene, controls };
+  window.entropy = { fence, junk, sim, mail, packages, appliances, trash, bags, step, draw, benchmark, post, gustNow, renderer, camera, scene, controls };
 }
 
-// While developing, a switcher at the top moves between the yard, the layout map
-// and the junk library. Those two are dev-only pages, so builds leave it out.
+// While developing, a switcher at the top moves between the yard, the map
+// and the library. Those two are dev-only pages, so builds leave it out.
+import.meta.hot?.on('layout-saved', () => location.reload()); // saved by the map
 if (import.meta.env.DEV) import('./tools.js').then(({ mountSwitcher }) => mountSwitcher('yard'));
