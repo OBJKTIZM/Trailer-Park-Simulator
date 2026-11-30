@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Junk preview</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #cdb98f; font: 13px/1.4 system-ui, sans-serif; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #bar { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; background: rgba(28, 28, 28, 0.78); color: #f1f1f1; }
+      #bar button { font: inherit; padding: 4px 10px; }
+      #problems { position: fixed; left: 12px; top: 12px; max-width: 60ch; color: #7a1408; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="problems"></div>
+    <div id="bar">
+      <label>Age <input id="age" type="range" min="0" max="1" step="0.01" value="0" /></label>
+      <button id="again">New copies</button>
+      <span id="count"></span>
+    </div>
+    <script type="module" src="/src/junk-preview.js"></script>
+  </body>
+</html>

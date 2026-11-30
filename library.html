@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Junk library</title>
+    <style>
+      :root {
+        --bg: #e9e4da;
+        --bg-deep: #d6cfc1;
+        --ink: #2b2720;
+        --ink-soft: rgba(43, 39, 32, 0.45);
+        --card: #f3efe7;
+        --side: 340px; /* set from the column count in library.js */
+      }
+      html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
+      body { background: radial-gradient(120% 90% at 60% 42%, var(--bg) 40%, var(--bg-deep) 100%); }
+      body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
+      #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+      #view:active { cursor: grabbing; }
+
+      /* The only words on the page: what it is, how big, where you are. */
+      #caption { position: fixed; left: calc(var(--side) + 28px); top: 22px; pointer-events: none; }
+      #name { font-size: 22px; font-weight: 500; letter-spacing: -0.01em; text-transform: capitalize; }
+      #size { margin-top: 2px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+      #onMap { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 12px; cursor: pointer; pointer-events: auto; }
+      #onMap:hover { color: var(--ink); text-decoration: underline; }
+      #onMap[hidden] { display: none; }
+      #corner { position: fixed; right: 24px; top: 20px; display: flex; align-items: center; gap: 14px; }
+      @media (max-width: 1300px) { #caption, #corner { top: 56px; } #problems { top: 92px !important; } } /* clear of the switcher */
+      #count { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+      /* Textured / clay and single / lineup toggles. */
+      .pill { display: flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.45); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+      .pill button {
+        font: inherit; font-size: 12px; border: 0; padding: 4px 11px; border-radius: 999px;
+        background: none; color: var(--ink-soft); cursor: pointer;
+      }
+      .pill button[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+
+      #side {
+        position: fixed; left: 0; top: 0; bottom: 0; width: var(--side);
+        overflow-y: auto; overflow-x: hidden; scrollbar-width: none; box-sizing: border-box;
+        -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+                mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+      }
+      #side::-webkit-scrollbar { display: none; }
+      #grid { display: grid; grid-template-columns: repeat(var(--cols, 3), 96px); gap: 10px; padding: 20px 16px; }
+
+      /* Drag the edge to show 1 to 5 columns. Nothing drawn: the cursor says it. */
+      #handle { position: fixed; top: 0; bottom: 0; left: calc(var(--side) - 6px); width: 12px; cursor: col-resize; touch-action: none; }
+
+      .section {
+        grid-column: 1 / -1; margin: 14px 2px -2px; font-size: 11px; font-weight: 500;
+        letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft);
+      }
+      .section:first-child { margin-top: 0; }
+
+      .card {
+        width: 96px; height: 96px; padding: 0; border: 0; border-radius: 12px;
+        background: var(--card); cursor: pointer;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+        opacity: 0.72;
+      }
+      .card canvas { width: 100%; height: 100%; display: block; border-radius: inherit; }
+      .card:hover { opacity: 1; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1); }
+      .card[aria-current='true'] { opacity: 1; box-shadow: 0 0 0 2px var(--ink), 0 8px 18px rgba(0, 0, 0, 0.12); }
+      /* A piece that comes in more than one form: a second card peeks out behind. */
+      .card.stack { box-shadow: 4px 4px 0 -1px #ded7c9, 0 1px 2px rgba(0, 0, 0, 0.06); }
+      .card.stack[aria-current='true'] { box-shadow: 0 0 0 2px var(--ink), 5px 5px 0 0 #ded7c9, 0 8px 18px rgba(0, 0, 0, 0.12); }
+      .card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+      /* One small thumbnail per variant, under the size. */
+      #variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; max-width: 360px; pointer-events: auto; }
+      #variants:empty { display: none; }
+      .variant {
+        width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: var(--card);
+        cursor: pointer; opacity: 0.7; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); transition: opacity 120ms, box-shadow 120ms;
+      }
+      .variant canvas { width: 100%; height: 100%; display: block; border-radius: inherit; }
+      .variant:hover { opacity: 1; }
+      .variant[aria-current='true'] { opacity: 1; box-shadow: 0 0 0 1.5px var(--ink); }
+      #roll { font: inherit; font-size: 17px; color: var(--ink-soft); background: none; }
+      #roll:hover { color: var(--ink); }
+
+      #problems { position: fixed; right: 24px; top: 56px; max-width: 50ch; color: #8a2a12; white-space: pre-wrap; text-align: right; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <aside id="side" aria-label="Assets"><div id="grid"></div></aside>
+    <div id="handle" role="separator" aria-orientation="vertical" aria-label="Thumbnail columns" tabindex="0"></div>
+    <div id="caption"><div id="name"></div><div id="size"></div><button id="onMap" hidden>Show on the yard map ↗</button><div id="variants"></div></div>
+    <div id="corner">
+      <span id="count"></span>
+      <div id="mode" class="pill" role="group" aria-label="Variants">
+        <button data-mode="single" aria-pressed="true">Single</button>
+        <button data-mode="lineup" aria-pressed="false">Lineup</button>
+      </div>
+      <div id="look" class="pill" role="group" aria-label="Look">
+        <button data-look="textured" aria-pressed="true">Textured</button>
+        <button data-look="clay" aria-pressed="false">Clay</button>
+      </div>
+    </div>
+    <div id="problems"></div>
+    <script type="module" src="/src/library.js"></script>
+  </body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lot mock-up</title>
+    <style>
+      /* Same look as the layout map (layout.html). */
+      :root {
+        --bg: #e9e4da;
+        --bg-deep: #d6cfc1;
+        --ink: #2b2720;
+        --ink-soft: rgba(43, 39, 32, 0.58);
+        --line: rgba(43, 39, 32, 0.14);
+        --card: #f3efe7;
+        --accent: #ffb23f;
+        --warn: #8a2a12;
+        --side: clamp(216px, 20vw, 264px);
+        --map: 380px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
+      /* Tools, the view, the map. --map is set in lot-map.js. */
+      body { display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--map); }
+      body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; }
+      #map { display: block; width: 100%; height: 100vh; background: #d9c396; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+      #map:active { cursor: grabbing; }
+      #map text { font-family: inherit; fill: var(--ink); pointer-events: none; }
+      #map .edge { stroke: transparent; fill: none; }
+      #map .edge:hover { stroke: rgba(255, 178, 63, 0.75); }
+      #map .block { cursor: move; }
+
+      #mapPane { position: relative; height: 100vh; min-width: 0; }
+      /* Drag the edge of the map to widen it. Nothing drawn until it is wanted. */
+      #handle { position: absolute; left: -6px; top: 0; bottom: 0; width: 12px; z-index: 2; cursor: col-resize; touch-action: none; }
+      #handle::after { content: ''; position: absolute; left: 4px; top: calc(50% - 22px); width: 4px; height: 44px; border-radius: 4px; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14); }
+      #handle:hover::after, #handle:focus-visible::after, body.resizing #handle::after { background: var(--accent); }
+      #handle:focus-visible { outline: none; }
+
+      #side { height: 100vh; overflow-y: auto; scrollbar-width: none; padding: 18px 16px; display: flex; flex-direction: column; gap: 20px; background: linear-gradient(180deg, var(--bg) 60%, var(--bg-deep)); box-shadow: 1px 0 0 rgba(0, 0, 0, 0.06); z-index: 1; }
+      #side::-webkit-scrollbar { display: none; }
+      #stage { position: relative; height: 100vh; min-width: 0; overflow: hidden; background: #cfdfe8; }
+      #view { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+      /* The game's own picture; what is outside it is dimmed. */
+      #shot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 0 2000px rgba(43, 39, 32, 0.34); }
+      #shot[hidden] { display: none; }
+      #cams { position: absolute; left: 50%; bottom: 16px; width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%); flex-wrap: wrap; justify-content: center; border-radius: 18px; }
+      .pill { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.62); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+      .pill button { font: inherit; font-size: 12px; border: 0; padding: 4px 10px; border-radius: 999px; background: none; color: var(--ink-soft); cursor: pointer; }
+      .pill button:hover:enabled { color: var(--ink); }
+      .pill button:disabled { opacity: 0.4; cursor: default; }
+      .pill button[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+      button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+      .fields { display: flex; flex-direction: column; gap: 6px; }
+      .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: -0.01em; }
+      #metric { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+      label { display: grid; grid-template-columns: 1fr 64px 14px; align-items: center; gap: 6px; color: var(--ink-soft); }
+      input[type='number'] { width: 100%; padding: 4px 6px; border: 0; border-radius: 7px; background: var(--card); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--line); }
+      h2 { margin: 0 0 6px; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+      #palette { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      #palette button { font: inherit; text-align: left; line-height: 1.25; padding: 7px 10px; border: 0; border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+      #palette button:hover { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12); }
+      #palette i { display: block; font-style: normal; color: var(--ink-soft); font-size: 11px; }
+      #facts { margin: 0; font-variant-numeric: tabular-nums; }
+      #facts dt { color: var(--ink-soft); font-size: 11px; }
+      #facts dt:not(:first-child):not(:empty) { margin-top: 7px; }
+      #facts dd { margin: 0; }
+      #facts .warn { color: var(--warn); }
+      #problems { color: var(--warn); white-space: pre-wrap; overflow-wrap: anywhere; }
+      #problems:empty { display: none; }
+      @media (max-width: 760px) {
+        html, body { overflow: auto; height: auto; }
+        body { display: block; }
+        #stage { height: 60vh; }
+        #mapPane, #map { height: 78vh; }
+        #handle { display: none; }
+        #side { height: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <aside id="side" aria-label="Lot tools">
+      <section>
+        <h1 id="size"></h1>
+        <span id="metric"></span>
+        <div class="buttons">
+          <span class="pill">
+            <button id="undo" title="⌘Z">Undo</button>
+            <button id="reset" title="Back to the starting plan">Reset</button>
+            <button id="copy" title="Copy the plan as text">Copy</button>
+          </span>
+          <span class="pill"><button id="limits" aria-pressed="false" title="How far the game reaches as it is now: shifting sand, shadows, camera">Game limits</button></span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Lot</h2>
+        <div class="fields">
+          <label>Width <input id="inW" type="number" min="16" max="200" step="1" /> ft</label>
+          <label>Depth <input id="inD" type="number" min="20" max="300" step="1" /> ft</label>
+          <label title="From the left corner">Gate at <input id="inG" type="number" min="2" max="198" step="0.5" /> ft</label>
+          <label title="Side and back fence">Fence height <input id="inF" type="number" min="2" max="10" step="0.5" /> ft</label>
+        </div>
+      </section>
+
+      <section id="picked" hidden>
+        <h2 id="pickedName"></h2>
+        <div class="fields">
+          <label>Wide <input id="bW" type="number" min="1" max="200" step="0.5" /> ft</label>
+          <label>Deep <input id="bL" type="number" min="1" max="200" step="0.5" /> ft</label>
+          <label>High <input id="bH" type="number" min="1" max="40" step="0.5" /> ft</label>
+          <label>Turn <input id="bR" type="number" step="15" /> °</label>
+        </div>
+        <div class="buttons"><span class="pill"><button id="dup">Duplicate</button><button id="del">Remove</button></span></div>
+      </section>
+
+      <section>
+        <h2>Add</h2>
+        <div id="palette"></div>
+      </section>
+
+      <section>
+        <h2>Scale</h2>
+        <dl id="facts"></dl>
+      </section>
+      <div id="problems"></div>
+    </aside>
+
+    <main id="stage">
+      <canvas id="view"></canvas>
+      <div id="shot" hidden></div>
+      <div id="cams" class="pill" role="group" aria-label="Camera"></div>
+    </main>
+
+    <aside id="mapPane" aria-label="Map">
+      <div id="handle" role="separator" aria-orientation="vertical" aria-label="Map width" tabindex="0" title="Drag to resize; double-click to reset"></div>
+      <svg id="map" role="img" aria-label="Map of the lot, gate side at the bottom"></svg>
+    </aside>
+    <script type="module" src="/src/lot-map.js"></script>
+  </body>
+</html>

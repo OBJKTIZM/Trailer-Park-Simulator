@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trash &amp; Objects Graph</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: clinical archive, quiet and exact
+IDEA: a museum collection map, specimen tags tied by thread
+PICTURE: a live force graph of the library filling the first screen
+COLOUR and TYPE: pure black on white, inverted at night; Inter Tight titles, Inter text
+LAYOUT: thin header with key counts, graph left, specimen panel right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#666,#9c9c9c);--rule:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f2f2f2,#171717)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between;padding:clamp(20px,3vw,36px) max(4vw,16px) 18px;border-bottom:1px solid var(--ink)}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 'Inter Tight',Inter,sans-serif;margin:0;letter-spacing:-.02em;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0;padding:0;list-style:none}
+.stats b{display:block;font:700 26px/1.1 'Inter Tight',sans-serif;white-space:nowrap}
+.stats span{font-size:13px;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px max(4vw,16px);border-bottom:1px solid var(--rule);align-items:center}
+.search{position:relative;flex:1 1 220px;max-width:380px}
+input{width:100%;height:44px;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ink);border-radius:0;padding:0 12px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ink);border-radius:0;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#res{position:absolute;left:0;right:0;top:44px;z-index:5;margin:0;padding:0;list-style:none;background:var(--bg);border:1px solid var(--ink);border-top:0}
+#res:empty{display:none}
+#res button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-top:1px solid var(--rule);text-align:left;align-items:center}
+#res small{color:var(--mute);white-space:nowrap}
+#res button:hover small{color:var(--bg)}
+.fig{position:relative;height:clamp(460px,72vh,880px);cursor:grab;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;left:max(4vw,16px);bottom:10px;margin:0;font-size:13px;color:var(--mute);pointer-events:none}
+aside{border-left:1px solid var(--ink);padding:24px;overflow:auto;max-height:calc(clamp(460px,72vh,880px) + 69px)}
+aside h2{font:700 30px/1.1 'Inter Tight',sans-serif;margin:4px 0 10px;text-wrap:balance}
+.kick{font-size:13px;color:var(--mute);margin:0}
+.kick button{min-height:0;padding:0;border:0;text-decoration:underline;color:var(--mute);font-size:13px;background:none}
+.kick button:hover{color:var(--ink);background:none}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);margin:0 0 18px}
+.meta b{color:var(--ink);font-weight:600}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);padding:10px 0;background:none;align-items:center}
+.list button:hover{background:var(--soft);color:var(--ink)}
+.list small{color:var(--mute);font-size:13px;white-space:nowrap}
+.bar{grid-column:1/-1;height:5px;background:var(--soft)}.bar i{display:block;height:100%;background:var(--ink)}
+.ex{font-size:17px;margin:0 0 20px}
+.sub{font-size:13px;color:var(--mute);margin:0 0 6px}
+.note{font-size:13px;color:var(--mute);margin:18px 0 0}
+svg text{font-family:Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.lk{stroke:var(--ink);stroke-opacity:.55;stroke-width:1.2}.lk.c{stroke-opacity:.3;stroke-width:1}
+.n{cursor:pointer}
+.n circle{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.n.root circle,.n.sel circle,.n.cat circle{fill:var(--ink)}
+.n.cat.sel circle{fill:var(--bg);stroke-width:3}
+.n.open circle{stroke-width:3}
+.n:hover circle{stroke-width:3}
+.gl{font-weight:600;font-size:13px}
+.gc{font-size:11px;stroke:none;fill:var(--mute)}
+.n.sel .gc{fill:var(--bg)}
+.rl{font-weight:600;font-size:11px;fill:var(--bg);stroke:none}
+.cl{font-size:12px}
+.n.cat.sel .cl{font-weight:600}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--ink);max-height:none}}
+@media(max-width:600px){.stats b{font-size:21px}.fig{height:64vh}.hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Trash &amp; Objects</h1><p>Library graph · draft v0.1 · click a group to open its categories</p></div>
+  <ul class="stats">
+    <li><b>14</b><span>groups</span></li>
+    <li><b>83</b><span>categories</span></li>
+    <li><b id="sb"></b><span>base models, est.</span></li>
+    <li><b id="si"></b><span>items, est.</span></li>
+  </ul>
+</header>
+<div class="wrap">
+  <section>
+    <div class="tools">
+      <div class="search"><input id="q" type="search" placeholder="Search, e.g. tires or flamingo" autocomplete="off" aria-label="Search the library"><ul id="res"></ul></div>
+      <button id="ea">Expand all</button><button id="ca">Collapse all</button><button id="rv">Reset view</button>
+    </div>
+    <div class="fig" id="fig">
+      <svg id="s" role="img" aria-label="Graph of 14 groups and 83 categories"><g id="vp"><g id="lg"></g><g id="ng"></g></g></svg>
+      <p class="hint">Drag to pan · scroll to zoom · bubble size = estimated items</p>
+    </div>
+  </section>
+  <aside id="pn" aria-live="polite"></aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const D=[
+['pack','Packaging',400,550000,['Drink containers|Cans, bottles, cups, juice boxes','Food packaging|Wrappers, chip bags, pizza boxes, egg cartons','Household product packaging|Detergent jugs, spray bottles, aerosol cans','Shipping and bulk packaging|Cardboard boxes, pallets, styrofoam, bubble wrap','Paper and print|Newspapers, magazines, books, mail']],
+['appl','Appliances and electronics',350,18000,['Large appliances|Fridges, stoves, washers, dryers','Small appliances|Toasters, blenders, microwaves','Heating and cooling|Window ACs, fans, space heaters','TVs and screens|CRT consoles, portables, flatscreens','Computers and phones|Desktops, monitors, keyboards, cell phones','Audio and media|Radios, speakers, VHS tapes, records']],
+['home','Home',800,70000,['Seating|Couches, recliners, kitchen chairs','Beds and mattresses|Mattresses, box springs, bed frames','Tables and dressers|Coffee tables, dressers, shelving','Kitchenware and dishes|Pots, pans, plates, utensils','Decor and celebration|Frames, mirrors, clocks, holiday and party decorations','Linens and soft goods|Blankets, pillows, curtains, rugs','Baby and kids gear|Car seats, cribs, high chairs, playpens','Cleaning and janitorial|Mops, brooms, vacuums, laundry baskets','Hobby and craft|Sewing machines, yarn, model kits, scrapbooks','Collectibles and memorabilia|Trophies, figurines, snow globes, bobbleheads','Pantry and groceries|Canned goods, cereal boxes, water jugs']],
+['pers','Personal',400,50000,['Clothing and shoes|Jackets, boots, sneakers, hats','Luggage and bags|Suitcases, backpacks, duffels, purses','Bathroom and personal care|Toothbrushes, razors, hair dryers, makeup','Personal effects|Keys, wallets, glasses, photos, jewelry','Vice|Cigarette butts, ashtrays, lighters, lottery tickets']],
+['veh','Vehicles',720,45000,['Car body panels|Doors, hoods, bumpers, fenders','Wheels and tires|Tires, rims, hubcaps','Engine and mechanical|Engine blocks, radiators, alternators, batteries','Car interiors|Seats, dashboards, steering wheels','Bikes and small wheeled|Bikes, shopping carts, strollers, wheelbarrows','Automotive consumables|Oil jugs, antifreeze, filters, air fresheners']],
+['bld','Building materials',300,10000,['Lumber and wood|Boards, plywood, railroad ties','Metal and roofing|Sheet metal, corrugated panels, shingles','Masonry and concrete|Bricks, cinder blocks, concrete chunks','Doors, windows and glass|Interior doors, window frames, glass panes','Fencing and gates|Chain-link, picket fence, gates','Fasteners and binding|Rope, chains, bungee cords, padlocks, duct tape','Interior finishes|Carpet rolls, linoleum, drywall, insulation, blinds']],
+['sys','Home systems and utilities',200,6000,['Fixtures and plumbing|Toilets, bathtubs, sinks, water heaters','Electrical and lighting|Lamps, light fixtures, extension cords, breaker boxes','Utilities and antennas|Satellite dishes, TV antennas, meters, mailboxes','Mobile home and RV parts|Skirting, wooden steps, hitches, awnings']],
+['tools','Tools and industrial',600,30000,['Hand tools|Wrenches, hammers, shovels, saws','Power tools and machinery|Drills, circular saws, bench grinders','Paint and chemicals|Paint cans, solvent jugs, spray paint','Drums, barrels and tanks|Oil drums, propane tanks, water tanks','Crates, bins and buckets|Milk crates, totes, 5-gallon buckets','Scrap and salvage|Wire spools, copper bundles, rebar, scrap piles','Construction and roadwork|Cones, barriers, sawhorses, portable cement mixers','Industrial components|Motors, pumps, compressors, gears, valves']],
+['yard','Yard',300,12000,['Lawn ornaments|Flamingos, gnomes, birdbaths','Patio furniture and grills|Lawn chairs, plastic tables, grills','Garden and lawn care|Hoses, planters, mowers, rakes','Pools and play equipment|Kiddie pools, swing sets, trampolines','Sheds and small structures|Doghouses, playhouses, small greenhouse frames']],
+['rural','Rural and sporting',350,14000,['Pets and animals|Kennels, litter boxes, aquariums, chicken coops','Camping|Tents, sleeping bags, lanterns, camp stoves','Hunting and fishing|Tackle boxes, rods, decoys, deer stands','Farm and ranch|Hay bales, troughs, feed sacks, tractor parts','Marine and boating|Buoys, anchors, nets, life jackets, outboard motors']],
+['leis','Leisure',500,40000,['Toys|Dolls, balls, trikes, board games','Sports and recreation|Bats, helmets, skateboards, golf clubs','Musical instruments|Guitars, drum kits, keyboards, pianos','Arcade and coin-op|Pinball machines, arcade cabinets, jukeboxes','Fitness equipment|Treadmills, weight benches, exercise bikes']],
+['comm','Commercial and public',600,60000,['Office and school|Filing cabinets, desks, office chairs, lockers','Medical|Wheelchairs, IV stands, pill bottles','Signage and street furniture|Street signs, license plates, benches','Retail and commercial|Mannequins, shopping displays, cash registers','Restaurant equipment|Fryers, steel counters, booth seats','Memorial and religious|Roadside crosses, candles, plastic flowers','Telecom|Payphones, CB radios, cable spools, junction boxes','Roadside attractions and found art|Small fiberglass statues, novelty signs, mosaics']],
+['surv','Survival and hazard',300,12000,['Military and survival|Ammo crates, gas masks, helmets, sandbags','Hazardous waste|Chemical drums, batteries, needles','Organic|Food scraps, bones, dead plants','Energy|Generators, solar panels, fuel cans','Science and lab|Beakers, lab benches, specimen jars','Security|Safes, cameras, alarm boxes, padlocked gates']],
+['ground','Ground and waste',250,30000,['Micro-litter and ground scatter|Bottle caps, pull-tabs, glass shards, screws, receipts','Waste containers|Dumpsters, trash cans, recycling bins, trash bags']]
+];
+const fmt=n=>n.toLocaleString('en-US');
+const kf=n=>n>=1000?Math.round(n/1000)+'k':String(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const maxI=d3.max(D,d=>d[3]);
+const root={id:'root',type:'root',name:'Trash & Objects',r:34,x:0,y:0,fx:0,fy:0};
+const byId=new Map([['root',root]]);
+const groups=D.map(([id,name,base,items,cs],i)=>{
+  const a=i/D.length*2*Math.PI-Math.PI/2;
+  const g={id,type:'group',name,base,items,r:15+33*Math.sqrt(items/maxI),x:Math.cos(a)*210,y:Math.sin(a)*210,cats:[]};
+  byId.set(id,g);
+  cs.forEach((s,j)=>{const [cn,ex]=s.split('|');const c={id:id+'-'+j,type:'cat',name:cn,ex,g,r:6};g.cats.push(c);byId.set(c.id,c)});
+  return g;
+});
+const all=[...groups,...groups.flatMap(g=>g.cats)];
+document.getElementById('sb').textContent='≈'+fmt(Math.round(d3.sum(groups,g=>g.base)/100)*100);
+document.getElementById('si').textContent='≈'+fmt(Math.round(d3.sum(groups,g=>g.items)/10000)*10000);
+
+const expanded=new Set(['pack']);
+let sel=byId.get('pack');
+const fig=document.getElementById('fig'),pn=document.getElementById('pn');
+const svg=d3.select('#s'),vp=d3.select('#vp'),lg=d3.select('#lg'),ng=d3.select('#ng');
+let W=fig.clientWidth,H=fig.clientHeight;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ro=new ResizeObserver(()=>{W=fig.clientWidth;H=fig.clientHeight});ro.observe(fig);
+
+let lk=lg.selectAll('line'),nd=ng.selectAll('g.n');
+const ticked=()=>{
+  lk.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+  nd.attr('transform',d=>`translate(${d.x},${d.y})`);
+  nd.filter('.cat').select('text').attr('x',d=>d.x<d.g.x?-11:11).attr('text-anchor',d=>d.x<d.g.x?'end':'start');
+};
+const sim=d3.forceSimulation()
+  .force('link',d3.forceLink().id(d=>d.id).distance(l=>l.target.type==='cat'?l.source.r+44:170).strength(l=>l.target.type==='cat'?.9:.5))
+  .force('charge',d3.forceManyBody().strength(d=>d.type==='cat'?-70:d.type==='group'?-520:-900))
+  .force('collide',d3.forceCollide(d=>d.type==='cat'?16:d.r+20))
+  .force('x',d3.forceX(0).strength(.05)).force('y',d3.forceY(0).strength(.05))
+  .on('tick',ticked);
+
+const zoom=d3.zoom().scaleExtent([.2,4]).on('zoom',e=>vp.attr('transform',e.transform));
+svg.call(zoom).on('dblclick.zoom',null);
+svg.call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(.8));
+
+const drag=d3.drag()
+  .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y})
+  .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
+  .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);if(d.type!=='root'){d.fx=null;d.fy=null}});
+
+function fit(dur){
+  const ns=sim.nodes();
+  const xa=d3.min(ns,d=>d.x-d.r)-100,xb=d3.max(ns,d=>d.x+d.r)+100,ya=d3.min(ns,d=>d.y-d.r)-30,yb=d3.max(ns,d=>d.y+d.r)+40;
+  const s=Math.max(.2,Math.min(1.2,W/(xb-xa),H/(yb-ya)));
+  svg.transition().duration(still?0:dur).call(zoom.transform,d3.zoomIdentity.translate(W/2-(xa+xb)/2*s,H/2-(ya+yb)/2*s).scale(s));
+}
+function focusOn(d){
+  setTimeout(()=>{const s=1.5;svg.transition().duration(still?0:650).call(zoom.transform,d3.zoomIdentity.translate(W/2-d.x*s,H/2-d.y*s).scale(s))},still?0:550);
+}
+
+function render(){
+  const vis=[root,...groups],links=groups.map(g=>({source:root,target:g}));
+  groups.forEach(g=>{if(!expanded.has(g.id))return;g.cats.forEach((c,i)=>{
+    if(c.x==null){const a=i/g.cats.length*2*Math.PI;c.x=g.x+Math.cos(a)*(g.r+34);c.y=g.y+Math.sin(a)*(g.r+34)}
+    vis.push(c);links.push({source:g,target:c});
+  })});
+  sim.nodes(vis);sim.force('link').links(links);
+  lk=lg.selectAll('line').data(links,d=>d.target.id).join('line').attr('class',d=>d.target.type==='cat'?'lk c':'lk');
+  nd=ng.selectAll('g.n').data(vis,d=>d.id).join(en=>{
+    const e=en.append('g').attr('class',d=>'n '+d.type).call(drag).on('click',(ev,d)=>pick(d));
+    e.append('circle').attr('r',d=>d.r);
+    e.filter('.root').append('text').attr('class','rl').attr('text-anchor','middle').attr('y',-2).text('Trash &');
+    e.filter('.root').append('text').attr('class','rl').attr('text-anchor','middle').attr('y',11).text('Objects');
+    e.filter(d=>d.type==='group'&&d.r>=22).append('text').attr('class','gc').attr('text-anchor','middle').attr('y',4).text(d=>kf(d.items));
+    e.filter('.group').append('text').attr('class','gl').attr('text-anchor','middle').attr('y',d=>d.r+16).text(d=>d.name);
+    e.filter('.cat').append('text').attr('class','cl').attr('y',4).attr('x',11).text(d=>d.name);
+    return e;
+  });
+  nd.classed('sel',d=>d===sel).classed('open',d=>d.type==='group'&&expanded.has(d.id));
+  nd.filter('.cat').select('circle').attr('r',d=>d===sel?8:6);
+  panel();
+  if(still){sim.stop();for(let i=0;i<300;i++)sim.tick();ticked()}else sim.alpha(.7).restart();
+}
+
+function pick(d){
+  if(d.type==='group'){expanded.has(d.id)?expanded.delete(d.id):expanded.add(d.id)}
+  sel=d;render();
+}
+function go(d){
+  if(!d)return;
+  if(d.type==='cat')expanded.add(d.g.id);
+  if(d.type==='group')expanded.add(d.id);
+  sel=d;render();
+  if(d.type==='root')setTimeout(()=>fit(500),still?0:400);else focusOn(d);
+}
+
+function panel(){
+  let h='';
+  if(sel.type==='root'){
+    h=`<p class="kick">Library</p><h2>All groups</h2><p class="meta">Sorted by estimated items. Open one to see its categories.</p><ul class="list">${[...groups].sort((a,b)=>b.items-a.items).map(g=>`<li><button data-id="${g.id}"><span>${esc(g.name)}</span><small>≈${fmt(g.items)}</small><span class="bar"><i style="width:${(g.items/maxI*100).toFixed(1)}%"></i></span></button></li>`).join('')}</ul>`;
+  }else if(sel.type==='group'){
+    const g=sel;
+    h=`<p class="kick"><button data-id="root">All groups</button></p><h2>${esc(g.name)}</h2><p class="meta"><span><b>${g.cats.length}</b> categories</span><span><b>≈${fmt(g.base)}</b> base models</span><span><b>≈${fmt(g.items)}</b> items</span></p><ul class="list">${g.cats.map(c=>`<li><button data-id="${c.id}"><span>${esc(c.name)}</span><small>→</small></button></li>`).join('')}</ul>`;
+  }else{
+    const c=sel,sib=c.g.cats.filter(x=>x!==c);
+    h=`<p class="kick"><button data-id="${c.g.id}">${esc(c.g.name)}</button></p><h2>${esc(c.name)}</h2><p class="sub">Example items</p><p class="ex">${esc(c.ex)}</p><p class="sub">Also in ${esc(c.g.name)}</p><ul class="list">${sib.map(x=>`<li><button data-id="${x.id}"><span>${esc(x.name)}</span><small>→</small></button></li>`).join('')}</ul><p class="note">Families and base models will attach here as the database fills in.</p>`;
+  }
+  pn.innerHTML=h+'<p class="note">Counts are rough planning estimates from draft v0.1.</p>';
+}
+pn.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)go(byId.get(b.dataset.id))});
+
+const q=document.getElementById('q'),res=document.getElementById('res');
+q.addEventListener('input',()=>{
+  const t=q.value.trim().toLowerCase();
+  if(!t){res.innerHTML='';return}
+  const m=all.filter(n=>n.name.toLowerCase().includes(t)||(n.ex&&n.ex.toLowerCase().includes(t))).slice(0,8);
+  res.innerHTML=m.length?m.map(n=>`<li><button data-id="${n.id}"><span>${esc(n.name)}</span><small>${n.type==='cat'?esc(n.g.name):'Group'}</small></button></li>`).join(''):'<li><button disabled><span>No match</span></button></li>';
+});
+res.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){go(byId.get(b.dataset.id));res.innerHTML='';q.value=''}});
+q.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){const b=res.querySelector('button[data-id]');if(b)b.click()}
+  if(e.key==='Escape'){q.value='';res.innerHTML=''}
+});
+document.getElementById('ea').addEventListener('click',()=>{groups.forEach(g=>expanded.add(g.id));render();setTimeout(()=>fit(600),still?0:1400)});
+document.getElementById('ca').addEventListener('click',()=>{expanded.clear();if(sel.type==='cat')sel=sel.g;render();setTimeout(()=>fit(600),still?0:900)});
+document.getElementById('rv').addEventListener('click',()=>fit(500));
+
+render();
+setTimeout(()=>fit(600),still?0:1000);
+}
+</script>
+</body>
+</html>

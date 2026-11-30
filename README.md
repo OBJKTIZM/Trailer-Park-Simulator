@@ -1,0 +1,57 @@
+# Trailer Park Simulator
+
+A yard in the desert that never stops filling up. Mail overflows the mailbox, parcels stack until they topple, rubbish bags split, the water main springs a leak, and everything rusts, rots and sinks into the sand.
+
+![The yard, four days in](public/cover.jpg)
+
+Everything is made in code with [three.js](https://threejs.org): no models and no image textures are loaded.
+
+## Run it
+
+Needs Node 20.19 or later (or 22.12 or later).
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:5183. Add `?skip=4` to start four days in.
+
+`npm run build` puts the site in `dist/`. It uses relative paths, so it can be hosted in any folder.
+
+## Controls
+
+| Do this | To |
+| --- | --- |
+| Drag, scroll | Orbit and zoom |
+| Click a piece of junk | Take it away |
+| Click the mailbox, the can or the water main | Move in on it |
+| Double-click open ground | Go back to the whole yard |
+| Space | Pause and play |
+| P | Turn the finishing passes off and on |
+
+The bar at the bottom pauses, changes speed, switches the day and night cycle on, and starts over.
+
+## Pages for building it
+
+These run on the dev server only and are left out of the build.
+
+| Page | What it is |
+| --- | --- |
+| `/layout.html` | The yard from above, for moving things. Saves to `src/layout.json`. |
+| `/library.html` | Every piece on its own: worn, clean or clay. |
+| `/lot.html` | A mock-up of the lot behind the gate. |
+| `/junk-preview.html` | A bench for the large junk. |
+| `/weather-bench.html` | A bench for the shared weathering layer. |
+| `/rust-bench.html` | An earlier rust experiment. |
+
+## Where things are
+
+| Path | What it is |
+| --- | --- |
+| `src/main.js` | Puts the yard together and runs it. The timings and limits are at the top. |
+| `src/sim.js` | How things arrive, fall, pile up and sink. |
+| `src/weather-*.js` | The weathering every piece shares: rust, dirt, fading, mould. |
+| `src/props/` | The pieces. |
+| `src/props/junk/` | Large junk, one file each ([how to add one](src/props/junk/README.md)). |
+| `src/props/trash/` | Small trash, one file each ([how to add one](src/props/trash/README.md)). |

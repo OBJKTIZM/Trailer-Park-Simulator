@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weather bench</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #cdb98f; font: 13px/1.4 system-ui, sans-serif; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #bar { position: fixed; left: 12px; bottom: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 12px; border-radius: 8px; background: rgba(28, 28, 28, 0.82); color: #f1f1f1; }
+      #bar label { display: flex; gap: 6px; align-items: center; }
+      #bar input[type='range'] { width: 92px; }
+      #bar button, #bar select { font: inherit; padding: 3px 8px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="bar">
+      <label>Look at <select id="look"></select></label>
+      <label>From <select id="far"><option value="1">close</option><option value="3">3 m</option><option value="10">10 m</option></select></label>
+      <label>Age <input id="age" type="range" min="0" max="1" step="0.01" value="0.5" /></label>
+      <label>Wet <input id="wet" type="range" min="0" max="1" step="0.01" value="0.3" /></label>
+      <label>Sun <input id="sun" type="range" min="0" max="1" step="0.01" value="0.6" /></label>
+      <label>Buried <input id="buried" type="range" min="0" max="0.8" step="0.01" value="0" /></label>
+      <label>Relief <input id="relief" type="range" min="0" max="2" step="0.1" value="1" /></label>
+      <label><input id="tumble" type="checkbox" /> Tumble</label>
+      <button id="again">New copies</button>
+      <span id="info"></span>
+    </div>
+    <script type="module" src="/src/weather-bench.js"></script>
+  </body>
+</html>
