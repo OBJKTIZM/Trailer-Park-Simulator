@@ -1442,7 +1442,8 @@ if (skipDays > 0) skipAhead(skipDays);
 
 renderer.setAnimationLoop((now) => {
   timer.update(now);
-  const dt = Math.min(timer.getDelta(), 0.1);
+  // The first frame's time can be from before the timer started: never run backwards.
+  const dt = Math.max(0, Math.min(timer.getDelta(), 0.1));
   step(dt);
   updateGlide(dt);
   controls.update();
