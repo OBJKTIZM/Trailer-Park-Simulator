@@ -1,36 +1,41 @@
 # Performance starting point
 
-2026-12-01, at commit 97d86fe. Nothing has been optimised and the yard looks the same.
-The full numbers are in `reports/performance/baseline.json` and `baseline-again.json`
-(the same run twice).
+2026-12-01. Nothing has been optimised and the yard looks the same. Times are from two
+runs on mains power, `reports/performance/mains.json` and `mains-again.json`. An earlier
+pair, on battery in Low Power Mode, is kept as `low-power.json` and `low-power-again.json`.
+The app's code was the same in all four.
 
 ## In short
 
-1. A young yard is held back by the graphics card, mostly the sand. From about day 4 it
-   is held back by the processor, and nearly all of that is asking for the loose things
-   to be drawn. Drawing fewer pixels then gains nothing.
-2. At day 30 a frame is 2,685 draws. Giving things of the same shape and material one
-   draw would cut the 1,458 spent on things to 669. Sharing textures as well: 305.
-3. Reshaping the sand stops everything for 5 to 12 ms, 6.75 times a second. Half of it or
-   more is one step, the normals, which has a simple replacement about 20 times faster.
-4. Graphics memory is at least 490 MB fresh and 710 MB at day 30. 446 MB of it is the
+1. On this Mac on mains the yard keeps up with 60 frames a second at every age: a frame
+   takes 3.9 ms fresh and 8.2 to 9.3 ms at day 30, flat out. In Low Power Mode a quarter to
+   a third of the frames came late from day 4.
+2. A young yard is held back by the graphics card, mostly by how many pixels and by the
+   sand. By day 4 it is held back by the processor, and nearly all of that is asking for
+   the loose things to be drawn: 5.2 ms at day 4, 6.5 ms at day 30.
+3. At day 30 a frame is 2,685 draws. One draw for each shape and material would cut the
+   1,458 spent on things to 669. Sharing textures as well: 305.
+4. Reshaping the sand stops everything for 3 to 6 ms, 6.75 times a second. Half or more
+   is the normals, which have a simple replacement about 20 times faster. At day 30 a
+   reshape and a frame together are 14 to 15 ms: inside 60 a second, far outside 120.
+5. Graphics memory is at least 490 MB fresh and 710 MB at day 30. 446 MB of it is the
    same at every age: the shadow map, the smoothed picture and the passes.
-5. The first frame took 9 to 11 seconds on three runs while shaders were being made, and
-   0.4 to 1.7 s on the rest. Not explained yet (see Not settled).
+6. The first frame once took 9 to 11 seconds, on three runs, and otherwise 0.3 to 1.7 s.
+   Not explained (see Not settled).
 
 ## How far to trust this
 
-- MacBook Pro, M4 Max (40 graphics cores), 48 GB, macOS 27.2.1. **On battery, in Low
-  Power Mode** (`pmset`: powermode 1; on mains it is set to 2, high power). So these are
-  not this machine's best times. Other sessions were working on it (load 4 to 9).
-- Chrome 158 with no window (`--headless=new`), 2400 × 1350 pixels, seed 1. The browser
-  pane and the Chrome window were tried first and given up: the pane was hidden, and the
-  window got covered part of the way through, which spoilt the timings.
-- **Counts and memory were exactly the same in both runs** (the script heap aside).
-- Times for playing agreed to about 10% at days 1 to 30. Whole-frame times did not: day 0
-  was 5.9 ms in one run and 13.6 in the other, day 30 was 21.6 and 10.5. Use them for
-  rough size only. The with-and-without rows are taken by turns and are better. Where
-  both runs are given below, the two agreeing is the evidence.
+- MacBook Pro, M4 Max (40 graphics cores), 48 GB, macOS 27.2.1. On mains, powermode 2
+  (high power), checked before and after. Other programs were running (load 3 to 6).
+- Chrome 158 with no window (`--headless=new`), 60 Hz, 2400 × 1350 pixels, seed 1. The
+  browser pane and the Chrome window were tried first and given up: the pane was hidden, and
+  the window got covered part of the way through, which spoilt the timings.
+- **Counts and memory were exactly the same in all four runs** (the script heap aside).
+- **On mains, times agreed closely**: frames to 4% at days 0 to 4 and 12% at day 30,
+  playing to 5%, the what-if rows mostly to 0.1 ms. One what-if was plainly off (weathering,
+  fresh: 1.29 against 0.01 ms) and is left out.
+- **In Low Power Mode they did not**: day 0 was 5.9 and 13.6 ms. Its processor times were
+  up to about twice as long. Take it as a hint of a weaker machine, not as a measure of one.
 - The graphics card's own timer (`EXT_disjoint_timer_query_webgl2`) gave answers longer
   than the frame it was timing, so it is not used.
 - Memory is added up from what is asked for (`src/measure-gl.js`). The canvas's own
@@ -70,6 +75,7 @@ however long its frames take. Without a seed it runs as before.
 ## Numbers
 
 Passes on, unless said. Two figures are the two runs. CPU time is the frame's own asking.
+Script memory is from the low-power pair.
 
 | | Fresh | Day 1 | Day 4 | Day 30 |
 | --- | --- | --- | --- | --- |
@@ -90,10 +96,16 @@ Passes on, unless said. Two figures are the two runs. CPU time is the frame's ow
 | shapes | 7 MB | 14 MB | 21 MB | 23 MB |
 | drawn to (shadows, passes) | 446 MB | 446 MB | 446 MB | 446 MB |
 | Page's script memory | 65 MB | 102 MB | 197 to 225 MB | 246 to 261 MB |
-| Frame, flat out, passes on (ms) | 5.9, 13.6 | 10.6, 5.0 | 14.5, 16.7 | 21.6, 10.5 |
-| Frame, flat out, passes off (ms) | 4.0, 6.3 | 5.9, 5.2 | 14.2, 12.4 | 14.8, 12.7 |
+| **Mains:** frame, flat out, passes on (ms) | 3.9, 3.9 | 4.2, 4.2 | 7.4, 7.1 | 8.2, 9.3 |
+| Frame, flat out, passes off (ms) | 2.5, 2.5 | 3.4, 3.5 | 7.1, 6.8 | 7.6, 9.0 |
+| CPU to ask for the frame (ms) | 0.8, 0.6 | 1.8, 2.2 | 6.2, 5.9 | 6.9, 7.9 |
+| Playing one step, average (ms) | 0.46, 0.46 | 0.51, 0.49 | 0.78, 0.76 | 0.86, 0.89 |
+| Playing one step, at worst (ms) | 5.4, 5.2 | 6.0, 5.7 | 8.4, 8.0 | 7.7, 8.1 |
+| Reshaping the sand once (ms) | 3.2, 3.3 | 3.7, 3.6 | 5.4, 5.4 | 5.9, 6.1 |
+| Real frames at 60 Hz that came late | 0%, 0% | 0%, 0% | 0%, 0% | 0%, 0% |
+| Running to that day (seconds) | 0 | 0.2 | 1.0 | 9.0, 9.2 |
+| **Low power:** frame, flat out, passes on (ms) | 5.9, 13.6 | 10.6, 5.0 | 14.5, 16.7 | 21.6, 10.5 |
 | CPU to ask for the frame (ms) | 0.6, 1.0 | 4.3, 3.4 | 11.0, 11.4 | 10.0, 9.4 |
-| Playing one step, average (ms) | 0.6, 0.9 | 0.9, 1.0 | 1.6, 1.5 | 1.2, 1.2 |
 | Reshaping the sand once (ms) | 4.5, 5.4 | 5.5, 6.3 | 11.6, 9.2 | 8.2, 8.0 |
 | Real frames at 60 Hz that came late | 0%, 0% | 0%, 0% | 24%, 34% | 36%, 33% |
 
@@ -102,23 +114,36 @@ thought, and `vite build` passes with none of the measuring code in it.
 
 ### What takes the time
 
-What a frame saves when a thing is left out, as a share of the frame, and CPU ms saved.
+On mains: what a frame saves when a thing is left out, in ms and as a share of the frame.
 
 | Left out | Fresh | Day 1 | Day 4 | Day 30 |
 | --- | --- | --- | --- | --- |
-| All things (frame) | 1%, −1% | 12%, 13% | 53%, 44% | 28%, 52% |
-| All things (CPU ms) | 0.3, 0.3 | 3.3, 3.5 | 10.6, 8.9 | 9.0, 9.1 |
-| Weathering and own materials (CPU ms) | 0.2, 0.2 | 2.0, 2.1 | 4.4, 6.0 | 8.0, 6.0 |
-| Sand, near and far (frame) | 69%, 61% | 43%, 37% | 6%, 32% | 22%, 4% |
-| Three quarters of the pixels (frame) | 59%, 59% | 14%, 21% | −12%, −17% | −10%, −1% |
-| Sun and lamp shadows, not redrawn (frame) | 2%, 5% | 4%, 4% | 2%, −6% | 24%, 15% |
-| Fence (frame) | 9%, 10% | 10%, 10% | 6%, 9% | 0%, 19% |
+| All things | 0, 1% | 0.2, 4% | 2.4, 33% | 3.7, 44% |
+| All things, CPU only (ms) | 0.2 | 1.5 | 5.2 | 6.5 |
+| Weathering and own materials | – | 0.3, 6% | 2.5, 34% | 3.5, 42% |
+| Weathering and own materials, CPU only (ms) | 0.1 | 1.0 | 3.4 | 4.2 |
+| Sand, near and far | 1.9, 48% | 1.4, 32% | 0.3, 4% | 0.2, 3% |
+| Three quarters of the pixels | 2.5, 61% | 1.9, 44% | 0.7, 10% | 0.6, 7% |
+| Finishing passes, all | 1.2, 31% | 0.6, 15% | 0.2, 3% | 0.1, 1% |
+| Contact shadows | 0.6, 13% | 0.5, 12% | 0.2, 3% | 0 |
+| Bloom | 0.4, 8% | 0.2, 4% | 0 | 0 |
+| Focus, grade, each | 0.1, 3% | 0.1, 3% | 0 to 0.1 | 0.1, 1% |
+| Sun shadow, not redrawn | 0.2, 4% | 0.2, 4% | 0.8, 10% | 0.9, 10% |
+| Lamp shadow, not redrawn (its light is out by day) | 0 | 0 | 0 | 0 |
+| Fence | 0.3, 7% | 0.3, 6% | 0.4, 6% | 0.2 to 0.5, 3 to 5% |
+| Fence lights (out by day) | 0.2, 5% | 0.2, 4% | 0.1, 2% | 0 to 0.4 |
+| Grass, poles, each | 0, 1% | 0, 1% | 0 to 0.1 | 0 to 0.1 |
 
-- CPU time in drawing at day 4: 16 to 19% `uniformMatrix4fv`, 10 to 19% the other `uniform`
-  calls, the rest spread across three's own bookkeeping for each draw. Profiled with Chrome's own
-  profiler: `npm run measure -- x profile`.
-- Playing: about 75% of CPU time is the sand. Its normals are 36 to 38%, piling and
-  digging about 30%, the rest of the grid about 10%. Things moving is 5%.
+Once the processor is the limit, savings on the card do not show. On a machine with a
+weaker card the pixel and pass rows would stay large at every age.
+
+- CPU time in drawing at day 4 is spread across three's own bookkeeping for each draw
+  (`renderBufferDirect` 10%, `setProgram` 9%, uniform `upload` 7%, the rest in small parts).
+  No single function to fix: the number of draws and materials is what counts. (In Low Power
+  Mode a quarter or more of it was in `uniform` calls; on mains they are small, so that was
+  most likely waiting for the card.) From Chrome's own profiler: `npm run measure -- x profile`.
+- Playing: over 70% of CPU time is the sand. Its normals are 36%, piling, digging and
+  soaking about 34%. Things moving is 5%.
 - A reshape sends 1.2 MB to the card (28,633 points).
 - Bags are 114,000 triangles at day 4, 26% of the scene, at 3,450 each. The trash can is
   22,800. A crumpled paper ball is 1,280 (`src/props/trash.js:34`).
@@ -137,14 +162,12 @@ What a frame saves when a thing is left out, as a share of the frame, and CPU ms
 
 ### Not settled
 
-- What the passes cost. 11 to 19% of a fresh frame; unclear later (−19% to 31%).
-- Contact shadows, bloom and focus each: inside the noise, except 13% for contact shadows
-  fresh (both runs).
-- The fence's three string lights are out by day but still worked out for every pixel.
-  Leaving them out saved anything from −26% to 31%.
 - The slow first frame. The likely cause is making 54 programs with nothing stored from
-  before. It came and went between new, empty Chrome profiles, so something else decides.
-- All of it on mains power and on a weaker machine. Rerun: `npm run measure -- mains`.
+  before. It came and went between new, empty Chrome profiles, and did not happen on mains,
+  so something else decides.
+- A weaker machine or a phone. Low Power Mode is only a hint.
+- A screen at 120 Hz, and real frames in a window. Both pairs were without a window, at 60.
+- Night, with the lamp and the string lights on. All of this is by day.
 
 ## What to do next
 
@@ -153,18 +176,18 @@ are worked out from the numbers above. They are not tested, unless it says so.
 
 | # | Do this | Expected gain | Work | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | **Sand normals by differences across the grid**, in place of `computeVertexNormals` (`src/terrain.js`) | 3.7 to 0.18 ms each time, tested in Node at the same size. A reshape: roughly 8 to 4 ms, or better | Small | Shading shifts: 1.4° at worst in the test. Look at it before keeping |
-| 2 | **One draw for each thing in shadows**: no split by material when casting | Up to 632 of 1,085 shadow draws at day 30 | Small to medium | No change to see. Cut-out materials must stay apart |
-| 3 | **Instance the things that repeat, with their weathering as per-copy values** instead of cloned materials | 1,458 to 669 draws for things; most of the 4 to 8 ms of CPU for weathering and materials at days 4 to 30 | Large | The biggest single gain. Values move from uniforms to instance attributes or a data texture. Needs care with picking up, sinking and arrivals |
+| 1 | **Sand normals by differences across the grid**, in place of `computeVertexNormals` (`src/terrain.js`) | 2.8 ms of each 5.4 to 6.1 ms reshape at days 4 and 30. 3.7 to 0.18 ms in Node at the same size, so a reshape should come to about 3 ms | Small | Shading shifts: 1.4° at worst in the test. Look at it before keeping |
+| 2 | **One draw for each thing in shadows**: no split by material when casting | Up to 632 of 1,085 shadow draws at day 30; part of the 0.8 to 0.9 ms the sun's shadow costs from day 4 | Small to medium | No change to see. Cut-out materials must stay apart |
+| 3 | **Instance the things that repeat, with their weathering as per-copy values** instead of cloned materials | 1,458 to 669 draws for things; up to 3.4 to 4.2 ms of CPU for weathering and materials, and at most 5.2 to 6.5 ms for the things in all, at days 4 and 30 | Large | The biggest single gain. Values move from uniforms to instance attributes or a data texture. Needs care with picking up, sinking and arrivals |
 | 4 | **Texture arrays** for prints of one size, on top of 3 | 669 to about 305 draws; fewer binds | Medium | 33 different sizes in use now. An array's layers share one size, so sizes have to be agreed first. Also cuts memory if 512s become 256s |
 | 5 | **Pile pieces standing in for many** (build order step 4) | Each stands in for what it replaces: 20 pieces is about 35 draws, plus shadows | Medium | The only one that also lowers simulation and memory. Wanted anyway |
 | 6 | **Put the render targets on a diet**: shadow map 4096 to 2048 where it cannot be told apart, no smoothing on the canvas (the passes already smooth) | Shadow map: about 100 MB. Canvas: perhaps 100 MB, not counted here | Small | Compare pictures with a seed. Two 4096 targets are held for one sun shadow; find out why first |
 | 7 | **Warm the programs up** (`renderer.compileAsync`) behind a first picture | The first frame, if programs are the cause | Small | Must match the composer's output, or they are made twice. Fewer material variants help too |
-| 8 | **Redraw shadows less often** (each second frame, or only when something moved) | Up to 0.5 to 1.3 ms of CPU; 15 to 24% of a frame at day 30 | Small | Do 2 first. Two runs agree only at day 30 |
+| 8 | **Redraw shadows less often** (each second frame, or only when something moved) | At most about half of the 0.8 to 0.9 ms the sun's shadow costs at days 4 and 30 | Small | Do 2 first |
 | 9 | **Detail by distance and size** for bags, the can and paper balls; drop unseen backs | Triangles down perhaps a third; little CPU time | Medium | Not the limit here. It may be on phones. Measure there first |
 | 10 | **Sand on the graphics card** | Reshape work and the 1.2 MB upload go | Large, risky | Things lie on the ground by `heightAt`, so the processor needs heights back. Only worth it when the live ground grows to the lot (about 66,000 more cells) |
 
-Order: 1, 2 and 6 are small and safe. Then 3 with 4 designed together, since one layout of
+Order: 1, 2 and 6 are small. Then 3 with 4 designed together, since one layout of
 per-copy data serves both. 5 is already planned, and 3 makes it cheaper. 7 and 8 as they
 come up. Leave 10 until the ground tuner has settled what each spot remembers.
 
@@ -198,8 +221,8 @@ come up. Leave 10 until the ground tuner has settled what each spot remembers.
 
 ## Taking the numbers again
 
-- `npm run measure -- <name>` with the dev server running. About 10 minutes for the four
-  ages. Add ages and a seed: `npm run measure -- quick 1,4 7`.
+- `npm run measure -- <name>` with the dev server running. 4 to 10 minutes for the four
+  ages. Use mains power. Add ages and a seed: `npm run measure -- quick 1,4 7`.
 - Or open `/measure.html` in a browser and keep it in front. It also sets any two kept runs
   side by side, with the change, and checks that a yard repeats.
 - Results are kept in `reports/performance/`. The page says when two were taken on a
