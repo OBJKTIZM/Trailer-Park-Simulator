@@ -221,7 +221,7 @@ old look; `library.html?weather=new` shows the clean print without the layer.
 ### Now the normal look (2026-11-30)
 
 The user said "Yes, make it normal". The layer is on by default; `?weather=old` gives the
-old look. The layout map and the two benches keep the old look by name in
+old look. The map and the two benches keep the old look by name in
 `src/weather-mode.js`. The library's Textured look and thumbnails are weathered as a
 piece turns up in the yard; a Clean look shows the print alone. The junk README now asks
 for clean print and a kind on every material. The old painters stay until this is settled.

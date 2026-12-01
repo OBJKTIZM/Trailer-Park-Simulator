@@ -16,11 +16,10 @@ import { JUNK_ASSETS } from './props/junk/index.js';
 //           with `leans` for what rests on the fence and `size` ([w, h, d]) for a
 //           stand-in, or for what its real model was meant to be (see assets.js)
 
-export const VERSION = 2;
 export const deg = THREE.MathUtils.degToRad;
 
 export const GATE_WIDTH = 1.0;
-export const FRONT_FENCE = 0.92; // how high the front fence stands
+const FRONT_FENCE = 0.92; // how high the front fence stands
 // How far the fence can go and still have live sand under it.
 export const FENCE_RANGE = [-4.4, -0.6];
 // The front fence needs this much either side of the gate's middle: room for the
