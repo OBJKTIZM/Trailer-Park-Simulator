@@ -31,8 +31,8 @@ The app's code was the same in all four.
   browser pane and the Chrome window were tried first and given up: the pane was hidden, and
   the window got covered part of the way through, which spoilt the timings.
 - **Counts and memory were exactly the same in all four runs** (the script heap aside).
-- **On mains, times agreed closely**: frames to 4% at days 0 to 4 and 12% at day 30,
-  playing to 5%, the what-if rows mostly to 0.1 ms. One what-if was plainly off (weathering,
+- **On mains, times agreed closely**: frames to 5% at days 0 to 4 and 13 to 19% at
+  day 30, playing to 5%, the what-if rows mostly to 0.1 ms. One what-if was plainly off (weathering,
   fresh: 1.29 against 0.01 ms) and is left out.
 - **In Low Power Mode they did not**: day 0 was 5.9 and 13.6 ms. Its processor times were
   up to about twice as long. Take it as a hint of a weaker machine, not as a measure of one.
