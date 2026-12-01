@@ -14,6 +14,7 @@ import { follow, mountSwitcher, openTool } from './tools.js';
 import { assetNamed } from './assets.js';
 import { STRUCTURE_ASSETS } from './props/structures/index.js';
 import { mountTrashBench } from './trash-bench.js';
+import { bytes, measure, notShared, pngBytes, textureSizes } from './asset-stats.js';
 
 // MOCKUP. An asset library for everything that turns up in the yard (dumped
 // junk, trash, mail and deliveries, and what stands on the lot), at /library.html: a grid of 3D
@@ -21,7 +22,7 @@ import { mountTrashBench } from './trash-bench.js';
 // piece large beside it, on a plain studio backdrop, textured or as grey clay
 // with edge lines. Drag to turn it, scroll to zoom, double-click to reset, arrow
 // keys or the grid to move between pieces, T to switch the look (as it turns up in
-// the yard, clean print, clay).
+// the yard, clean print, clay). Bottom left is what it costs: triangles, textures, memory.
 //
 // Variants: every piece is built from a seed, so "variant 3" is the same every
 // time. A row of small thumbnails under the name shows the forms a piece comes
@@ -367,11 +368,70 @@ function show({ animate = true, keepAngle = false } = {}) {
     const size = variant.box.getSize(new THREE.Vector3());
     document.querySelector('#size').textContent = `${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m${asset.standIn ? ' · stand-in, no model yet' : ''}`;
   }
+  showStats(asset, variant);
   stage.holder.children[0].scale.setScalar(keepAngle ? 1 : 0.94);
   frame(sphere, { animate, keepAngle, dir: mode === 'lineup' ? LINEUP_DIR : VIEW_DIR, air: mode === 'lineup' ? 1.05 : 1.35 });
   for (const [i, b] of document.querySelectorAll('.variant').entries()) b.setAttribute('aria-current', String(mode === 'single' && i === asset.pick));
   history.replaceState(null, '', `#${encodeURIComponent(asset.name)}${variant.seed === 1 ? '' : `/${variant.seed}`}`);
   restartIdle();
+}
+
+// ---------------------------------------------------------------- stats
+
+const number = (n) => n.toLocaleString('en');
+const some = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
+
+// Each variant is measured once, as it is built: the look makes no difference, as
+// weathering adds only to the shape (and shares one set of textures over every piece).
+const statsOf = (variant) => (variant.stats ??= measure(variant.obj));
+const wornBytes = (variants) => measure(...variants.map(thumbCopy)).shapeBytes;
+// What every further copy adds, found by building the same one again.
+const perCopy = (asset, variant) => (variant.perCopy ??= notShared(statsOf(variant), measure(build(asset, variant.seed).obj)));
+
+function showStats(asset, variant) {
+  const lineup = mode === 'lineup';
+  const list = lineup ? asset.variants : [variant];
+  const stats = lineup ? measure(...list.map((v) => v.obj)) : statsOf(variant);
+
+  let range = '';
+  if (!lineup) {
+    const each = asset.variants.map((v) => statsOf(v).triangles);
+    const [lo, hi] = [Math.min(...each), Math.max(...each)];
+    if (lo !== hi) range = `${number(lo)} to ${number(hi)} across the ${asset.kind === 'many' ? 'samples' : 'variants'}`;
+  }
+  const worn = variant.aging && NEW_WEATHER ? `, ${bytes(wornBytes(list))} weathered` : '';
+  const rows = [
+    ['Triangles', number(stats.triangles), range],
+    ['Shape', bytes(stats.shapeBytes), `${some(stats.points, 'point')}${worn}`],
+    ['Drawn in', some(stats.draws, 'draw'), `${some(stats.meshes, 'mesh', 'meshes')}, ${some(stats.materials.size, 'material')}`],
+  ];
+  if (stats.textures.size) {
+    const memory = ['Texture memory', bytes(stats.textureMemory), ''];
+    // Saving them takes a moment, by when something else may be on show.
+    pngBytes(stats).then((n) => {
+      if (n && memory.note) memory.note.textContent = `${bytes(n)} as PNG files`;
+    });
+    rows.push(['Textures', number(stats.textures.size), textureSizes(stats)], memory);
+  } else {
+    rows.push(['Textures', 'none', '']);
+  }
+  if (!lineup) {
+    const added = perCopy(asset, variant);
+    const made = [added.textures && some(added.textures, 'texture'), added.geometries && some(added.geometries, 'shape')].filter(Boolean).join(', ');
+    rows.push(['Each extra copy', made ? bytes(added.bytes) : 'all shared', made && `${made} made new`]);
+  }
+
+  const cells = rows.flatMap((row) => {
+    const [name, value, note] = row;
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    row.note = document.createElement('span');
+    dt.textContent = name;
+    row.note.textContent = note;
+    dd.append(value, row.note);
+    return [dt, dd];
+  });
+  document.querySelector('#stats').replaceChildren(...cells);
 }
 
 function describe(asset) {

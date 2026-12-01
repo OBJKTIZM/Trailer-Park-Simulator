@@ -87,6 +87,17 @@
       #roll { font: inherit; font-size: 17px; color: var(--ink-soft); background: none; }
       #roll:hover { color: var(--ink); }
 
+      /* What it costs to draw and to keep in memory. */
+      #stats {
+        position: fixed; left: calc(var(--side) + 28px); right: 24px; bottom: 20px; margin: 0; pointer-events: none;
+        display: grid; grid-template-columns: max-content minmax(0, max-content); gap: 2px 14px;
+        font-size: 12px; font-variant-numeric: tabular-nums;
+      }
+      #stats dt { color: var(--ink-soft); }
+      #stats dd { margin: 0; }
+      #stats dd span { color: var(--ink-soft); }
+      #stats dd span:not(:empty)::before { content: ' · '; }
+
       #problems { position: fixed; right: 24px; top: calc(var(--top) + 8px); max-width: 50ch; color: #8a2a12; white-space: pre-wrap; text-align: right; }
     </style>
   </head>
@@ -95,6 +106,7 @@
     <aside id="side" aria-label="Assets"><div id="grid"></div></aside>
     <div id="handle" role="separator" aria-orientation="vertical" aria-label="Thumbnail columns" tabindex="0"></div>
     <div id="caption"><div id="name"></div><div id="size"></div><button id="onMap" hidden>Show on the map ↗</button><div id="variants"></div></div>
+    <dl id="stats" aria-label="Stats"></dl>
     <div id="corner">
       <span id="count"></span>
       <div id="mode" class="pill" role="group" aria-label="Variants">

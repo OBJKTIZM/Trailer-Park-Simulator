@@ -39,7 +39,7 @@ These run on the dev server only and are left out of the build.
 | Page | What it is |
 | --- | --- |
 | `/map.html` | The yard and the lot from above, for placing and moving things. Saves to `src/layout.json`. |
-| `/library.html` | Every piece on its own: worn, clean or clay. |
+| `/library.html` | Every piece on its own: worn, clean or clay, with its triangles, textures and memory. |
 | `/junk-preview.html` | A bench for the large junk. |
 | `/weather-bench.html` | A bench for the shared weathering layer. |
 | `/rust-bench.html` | An earlier rust experiment. |
