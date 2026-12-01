@@ -1510,7 +1510,7 @@ if (import.meta.env.DEV) {
   window.entropy = { fence, junk, sim, mail, packages, appliances, trash, bags, step, draw, benchmark, post, gustNow, renderer, camera, scene, controls };
 }
 
-// While developing, a switcher at the top moves between the yard, the map
+// While developing, a switcher in the corner moves between the yard, the map
 // and the library. Those two are dev-only pages, so builds leave it out.
 import.meta.hot?.on('layout-saved', () => location.reload()); // saved by the map
 if (import.meta.env.DEV) import('./tools.js').then(({ mountSwitcher }) => mountSwitcher('yard'));

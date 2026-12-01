@@ -2067,7 +2067,7 @@ drawThumbs();
 buildControls();
 buildAdd();
 markUnits();
-$('top').prepend(mountSwitcher('map', { light: true, followToggle: true }));
+mountSwitcher('map', { light: true, followToggle: true });
 setDetails(localStorage.getItem('entropy.map.details') === 'open');
 sync();
 poseEye();

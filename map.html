@@ -16,7 +16,7 @@
         --accent: #ffb23f;
         --warn: #8a2a12;
         --side: 234px;
-        --top: 46px;
+        --top: 48px;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; overflow: hidden; background: #cdb98f; color: var(--ink); font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; }
@@ -24,7 +24,7 @@
       button, input, select { font: inherit; color: inherit; }
       button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
-      .panel { position: fixed; top: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--bg) 60%, var(--bg-deep)); }
+      .panel { position: fixed; top: var(--top); bottom: 0; z-index: 2; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--bg) 60%, var(--bg-deep)); }
       #panel { left: 0; width: var(--side); box-shadow: 1px 0 0 rgba(0, 0, 0, 0.06); }
       .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
       .scroll::-webkit-scrollbar { display: none; }
@@ -59,9 +59,8 @@
       #addGrid .card { cursor: grab; }
       .hint { margin: 0; padding: 0 18px 8px; font-size: 11px; color: var(--ink-soft); }
 
-      /* Along the top: the main app's pages, and what can be done to the whole map. */
-      #top { position: fixed; left: var(--side); right: 0; top: 0; height: var(--top); z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; background: var(--bg); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08); }
-      #top .tools { position: static; transform: none; flex: none; }
+      /* Along the top: the switcher (tools.js), and what can be done to the whole map. */
+      #top { position: fixed; left: 0; right: 0; top: 0; height: var(--top); z-index: 3; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; background: var(--bg); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08); }
       #top .right { display: flex; align-items: center; gap: 6px; flex: none; }
       #details { position: relative; }
       #details.warn::after { content: ''; position: absolute; right: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #c2410c; }

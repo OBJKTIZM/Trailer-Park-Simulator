@@ -1,6 +1,6 @@
 // The dev tools share one server: the yard, the map and the library. Together
 // they are the main app.
-// A small switcher at the top of each moves between them, keeping one tab per
+// A small switcher in the top left corner of each moves between them, keeping one tab per
 // tool so switching never reloads one (and never loses unsaved map changes).
 // With Follow on, picking a piece in the map or the library picks it in the other.
 
@@ -59,26 +59,28 @@ export const follow = {
 
 // ---------------------------------------------------------------- the switcher
 
+// It is in the top left corner of every tool, the same size and in the same place, so
+// it stays put under the pointer from one to the next. The map and the library keep
+// the strip it is in, down to --top, clear for it.
 const STYLE = `
-.tools { position: fixed; top: 12px; z-index: 20; transform: translateX(-50%); display: flex; align-items: center; gap: 2px;
-  padding: 3px; border-radius: 999px; font: 12px/1 system-ui, sans-serif; user-select: none;
-  background: rgba(24, 22, 19, 0.78); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.tools a, .tools button { padding: 6px 11px; border: 0; border-radius: 999px; background: none; color: #a59c8e; font: inherit; text-decoration: none; cursor: pointer; }
-.tools a:hover, .tools button:hover { color: #f0ebe2; }
-.tools a[aria-current='page'] { background: rgba(255, 255, 255, 0.14); color: #f0ebe2; cursor: default; }
-.tools .sep { width: 1px; height: 14px; margin: 0 4px; background: rgba(255, 255, 255, 0.16); }
-.tools button[aria-pressed='true'] { color: #ffb23f; }
-.tools.light { background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
-.tools.light a, .tools.light button { color: rgba(43, 39, 32, 0.5); }
-.tools.light a:hover, .tools.light button:hover { color: #2b2720; }
-.tools.light a[aria-current='page'] { background: #fff; color: #2b2720; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-.tools.light .sep { background: rgba(0, 0, 0, 0.12); }
-.tools.light button[aria-pressed='true'] { color: #b06a00; }
+.tools { --pill: rgba(24, 22, 19, 0.78); --ring: rgba(255, 255, 255, 0.08); --text: #a59c8e; --strong: #f0ebe2; --here: rgba(255, 255, 255, 0.16); --on: #ffb23f;
+  position: fixed; left: 12px; top: 8px; z-index: 20; display: flex; gap: 6px; font: 12px/16px system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
+.tools.light { --pill: rgba(255, 255, 255, 0.62); --ring: rgba(0, 0, 0, 0.06); --text: rgba(43, 39, 32, 0.62); --strong: #2b2720; --here: #fff; --on: #9a5b00; }
+.tools > * { box-sizing: border-box; display: flex; align-items: center; gap: 2px; height: 32px; padding: 3px; border-radius: 999px;
+  background: var(--pill); box-shadow: inset 0 0 0 1px var(--ring); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.tools a, .tools button { box-sizing: border-box; display: block; min-width: 0; height: 26px; margin: 0; padding: 5px 11px; border: 0; border-radius: 999px;
+  background: none; color: var(--text); font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.tools a:hover, .tools button:hover { color: var(--strong); }
+.tools a[aria-current='page'] { background: var(--here); color: var(--strong); cursor: default; }
+.tools.light a[aria-current='page'] { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.tools button[aria-pressed='true'] { color: var(--on); }
+.tools a:focus-visible, .tools button:focus-visible { outline: 2px solid var(--strong); outline-offset: 1px; }
+@media (max-width: 640px) { .tools .word { display: none; } }
 `;
 
-// current: 'yard' | 'map' | 'library'. centre: a CSS length for where the
-// switcher's middle goes, so it sits over the open part of the page.
-export function mountSwitcher(current, { light = false, centre = '50%', followToggle = false } = {}) {
+// current: 'yard' | 'map' | 'library'. Follow is beside it where there are pieces to
+// pick.
+export function mountSwitcher(current, { light = false, followToggle = false } = {}) {
   me = current;
   window.name = TOOLS[current].target; // so the other tools find this tab again
   const style = document.createElement('style');
@@ -87,8 +89,9 @@ export function mountSwitcher(current, { light = false, centre = '50%', followTo
 
   const bar = document.createElement('nav');
   bar.className = `tools${light ? ' light' : ''}`;
-  bar.style.left = centre;
   bar.setAttribute('aria-label', 'Tools');
+  const pages = document.createElement('div');
+  bar.append(pages);
   for (const [id, tool] of Object.entries(TOOLS)) {
     const a = document.createElement('a');
     a.textContent = tool.label;
@@ -104,13 +107,13 @@ export function mountSwitcher(current, { light = false, centre = '50%', followTo
         openTool(id);
       });
     }
-    bar.append(a);
+    pages.append(a);
   }
   if (followToggle) {
-    const sep = document.createElement('span');
-    sep.className = 'sep';
+    const beside = document.createElement('div');
     const toggle = document.createElement('button');
-    toggle.textContent = '⇄ Follow';
+    toggle.innerHTML = '⇄<span class="word"> Follow</span>';
+    toggle.setAttribute('aria-label', 'Follow');
     toggle.title = 'Picking a piece in the map or the library picks it in the other';
     const show = () => toggle.setAttribute('aria-pressed', String(follow.on));
     toggle.addEventListener('click', () => {
@@ -119,8 +122,8 @@ export function mountSwitcher(current, { light = false, centre = '50%', followTo
     });
     window.addEventListener('storage', (ev) => ev.key === FOLLOW_KEY && show());
     show();
-    bar.append(sep, toggle);
+    beside.append(toggle);
+    bar.append(beside);
   }
-  document.body.append(bar);
-  return bar;
+  document.body.prepend(bar);
 }

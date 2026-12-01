@@ -695,7 +695,7 @@ canvas.addEventListener('dblclick', () => show({ animate: true }));
 
 document.documentElement.style.setProperty('--cols', String(cols));
 document.documentElement.style.setProperty('--side', `${side}px`);
-mountSwitcher('library', { light: true, centre: 'calc(var(--side) + (100% - var(--side)) / 2)', followToggle: true });
+mountSwitcher('library', { light: true, followToggle: true });
 resize();
 assets = await loadAssets();
 buildGrid();
