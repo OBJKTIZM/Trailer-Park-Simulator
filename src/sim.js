@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ageable } from './aging.js';
+import { rolls } from './seed.js';
 import { easeOut, rand } from './util.js';
 
 const SAFETY_LIMIT = 3000; // only a guard against runaway; sinking keeps numbers far below this
@@ -149,6 +150,7 @@ export class Sim {
       ...config,
       inside: [],
       ground: [],
+      made: 0, // how many it has made so far
       timer: config.interval * (config.firstAfter ?? 0.4),
     };
     this.sources.push(source);
@@ -161,7 +163,7 @@ export class Sim {
       s.timer -= simDt;
       while (s.timer <= 0) {
         this.spawn(s);
-        s.timer += s.interval * rand(0.4, 1.6);
+        s.timer += s.interval * rolls(`${s.name} timing`, () => rand(0.4, 1.6));
       }
       this.sink(s, simDt);
     }
@@ -192,27 +194,43 @@ export class Sim {
   spawn(s) {
     if (this.items.length >= SAFETY_LIMIT) return;
     if (!s.spill && !s.isFull && s.inside.length >= s.capacity) return;
-    const made = s.make();
-    const item = new Item(s, made, this.time);
+    const { item, name } = this.make(s, s.make);
     const full = s.isFull ? s.isFull(item) : s.inside.length >= s.capacity;
     if (full && !s.spill) return;
-    if (s.aging) item.aging = ageable(item.obj, s.aging, made.ageWarp);
+    this.wear(item, name);
 
     item.scale = 0;
     item.obj.scale.setScalar(0.0001);
     this.group.add(item.obj);
     this.items.push(item);
 
-    if (!full) {
-      const i = s.inside.length;
-      s.inside.push(item);
-      s.slot(i, item, item.home, item.homeQuat);
-      s.arrive(item, i);
-    } else {
-      item.where = 'ground';
-      s.ground.push(item);
-      s.spill(item, s.ground.length);
-    }
+    rolls(`${name} placed`, () => {
+      if (!full) {
+        const i = s.inside.length;
+        s.inside.push(item);
+        s.slot(i, item, item.home, item.homeQuat);
+        s.arrive(item, i);
+      } else {
+        item.where = 'ground';
+        s.ground.push(item);
+        s.spill(item, s.ground.length);
+      }
+    }, true);
+  }
+
+  // Each thing is made, worn and placed on random numbers of its own (see seed.js), so
+  // in a repeatable yard a change to one of those does not change the others.
+  make(s, make) {
+    const name = `${s.name} ${s.made++}`;
+    const made = rolls(`${name} made`, make, true);
+    const item = rolls(name, () => new Item(s, made, this.time), true);
+    item.ageWarp = made.ageWarp;
+    return { item, name };
+  }
+
+  wear(item, name) {
+    const s = item.source;
+    if (s.aging) item.aging = rolls(`${name} worn`, () => ageable(item.obj, s.aging, item.ageWarp), true);
   }
 
   // Put a new item from `s` straight on the ground, skipping its container.
@@ -221,16 +239,15 @@ export class Sim {
   // `make` overrides what the source would normally produce.
   drop(s, place, shown = false, make = s.make) {
     if (this.items.length >= SAFETY_LIMIT) return null;
-    const made = make();
-    const item = new Item(s, made, this.time);
-    if (s.aging) item.aging = ageable(item.obj, s.aging, made.ageWarp);
+    const { item, name } = this.make(s, make);
+    this.wear(item, name);
     item.where = 'ground';
     item.scale = shown ? 1 : 0;
     item.obj.scale.setScalar(shown ? 1 : 0.0001);
     this.group.add(item.obj);
     this.items.push(item);
     s.ground.push(item);
-    place(item);
+    rolls(`${name} placed`, () => place(item), true);
     return item;
   }
 

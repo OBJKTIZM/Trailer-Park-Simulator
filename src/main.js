@@ -1,3 +1,4 @@
+import { carryOnWith, rolls, SEED } from './seed.js'; // first: it has to be there before the pieces load
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createWorld, trailCentre } from './world.js';
@@ -115,6 +116,7 @@ const BURIED_MAX = 34; // half-buried bits of rubbish around the bag heap
 
 // ---------------------------------------------------------------- scene
 
+carryOnWith('the yard');
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 // One and a half device pixels per pixel is the limit: past that the cost climbs
@@ -1367,6 +1369,10 @@ let sandDue = 0; // simulated time it has to catch up on
 
 // Advance everything by `realDt` seconds of wall-clock time.
 function step(realDt) {
+  rolls('yard', () => advance(realDt));
+}
+
+function advance(realDt) {
   const simDt = realDt * speed;
   // Flights speed up less than the clock does, so fast-forward stays readable.
   const animDt = realDt * Math.min(speed, 3);
@@ -1461,7 +1467,8 @@ function draw(dt = 1 / 60) {
 
 // ?skip=5 starts the yard five days in, to see how things have piled up without
 // waiting (useful after moving things about with /map.html). Each run piles up
-// a little differently. The time is run through quickly before the first frame.
+// a little differently, unless there is a ?seed= (see seed.js). The time is run through
+// quickly before the first frame.
 function skipAhead(days) {
   const before = speed;
   speed = 8; // keeps each step's flights short enough to land where they should
@@ -1471,14 +1478,29 @@ function skipAhead(days) {
   speed = before;
   effects.reset(); // no puffs of sand hanging in the air from the last few steps
 }
+const skipStarted = performance.now();
 const skipDays = Number(new URLSearchParams(location.search).get('skip'));
 if (skipDays > 0) skipAhead(skipDays);
+
+// What happens depends on how long each step is as well as on the random numbers, so a
+// yard with a seed goes in steps of one length, however long its frames take: more
+// than one in some frames, none in others. Its first steps come out the same each
+// time. Pausing, changing speed or picking things up makes it a different yard.
+const STEADY_STEP = 1 / 60;
+let owed = 0;
+function play(dt) {
+  if (!SEED) {
+    step(dt);
+    return;
+  }
+  for (owed += dt; owed >= STEADY_STEP; owed -= STEADY_STEP) step(STEADY_STEP);
+}
 
 renderer.setAnimationLoop((now) => {
   timer.update(now);
   // The first frame's time can be from before the timer started: never run backwards.
   const dt = Math.max(0, Math.min(timer.getDelta(), 0.1));
-  step(dt);
+  play(dt);
   updateGlide(dt);
   controls.update();
   draw(dt);
@@ -1508,6 +1530,8 @@ if (import.meta.env.DEV) {
     return (performance.now() - t0) / frames;
   };
   window.entropy = { fence, junk, sim, mail, packages, appliances, trash, bags, step, draw, benchmark, post, gustNow, renderer, camera, scene, controls };
+  // What the measuring page (/measure.html) looks at as well.
+  Object.assign(window.entropy, { terrain, ground: world.ground, effects, poles, grass, waterMain, mailbox, can, mailMound, debris, skipped: performance.now() - skipStarted });
 }
 
 // While developing, a switcher in the corner moves between the yard, the map

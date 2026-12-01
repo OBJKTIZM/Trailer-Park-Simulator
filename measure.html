@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Measure</title>
+    <style>
+      body { margin: 24px; background: #e9e4da; color: #2b2720; font: 13px/1.5 ui-sans-serif, system-ui, sans-serif; }
+      h1 { margin: 0 0 4px; font-size: 22px; font-weight: 500; }
+      p { max-width: 70ch; margin: 0 0 12px; }
+      form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+      input, select, button { font: inherit; padding: 3px 8px; }
+      table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { padding: 2px 14px 2px 0; text-align: right; white-space: nowrap; }
+      th:first-child, td:first-child { text-align: left; }
+      tr.part td { padding-top: 12px; font-weight: 600; }
+      td small { opacity: 0.6; }
+      #log { white-space: pre-wrap; opacity: 0.75; }
+      iframe { position: fixed; left: 0; top: 0; border: 0; opacity: 0.02; pointer-events: none; z-index: -1; }
+    </style>
+  </head>
+  <body>
+    <h1>Measure</h1>
+    <p>Takes the yard's numbers at several ages, always the same yard at the same size. Keep this page in front while it runs: hidden pages are slowed down.</p>
+    <form id="form">
+      <label>Name <input id="name" size="16" placeholder="not kept" /></label>
+      <label>Days in <input id="ages" size="12" value="0, 1, 4, 30" /></label>
+      <label>Seed <input id="seed" size="6" value="1" /></label>
+      <button>Measure</button>
+      <button type="button" id="twice">Same yard twice?</button>
+      <label>Show <select id="show"></select></label>
+      <label>against <select id="against"></select></label>
+    </form>
+    <div id="log"></div>
+    <div id="out"></div>
+    <script type="module" src="/src/measure.js"></script>
+  </body>
+</html>

@@ -1,7 +1,10 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { loadavg } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { gzipSync } from 'node:zlib';
+import { build, defineConfig } from 'vite';
 
 const LAYOUT_FILE = fileURLToPath(new URL('./src/layout.json', import.meta.url));
 
@@ -100,6 +103,72 @@ function shotFiles() {
   };
 }
 
+// For /measure.html: keeps its results in reports/performance/, weighs a build, and lets
+// it watch the graphics card in a yard loaded with ?measure. Not in builds.
+const MEASURED = fileURLToPath(new URL('./reports/performance/', import.meta.url));
+
+async function weigh() {
+  const { output } = await build({ logLevel: 'silent', build: { write: false, chunkSizeWarningLimit: 1e6 } });
+  const sizes = { script: 0, scriptCompressed: 0, total: 0 };
+  for (const file of output) {
+    const data = Buffer.from(file.code ?? file.source);
+    sizes.total += data.length;
+    if (file.type !== 'chunk') continue;
+    sizes.script += data.length;
+    sizes.scriptCompressed += gzipSync(data).length;
+  }
+  return sizes;
+}
+
+function git(...args) {
+  return execFileSync('git', args, { cwd: path.dirname(fileURLToPath(import.meta.url)), encoding: 'utf8' }).trim();
+}
+
+function measuring() {
+  return {
+    name: 'measuring',
+    apply: 'serve',
+    transformIndexHtml(html, { originalUrl }) {
+      if (!/[?&]measure\b/.test(originalUrl ?? '')) return undefined;
+      return [{ tag: 'script', attrs: { type: 'module', src: '/src/measure-gl.js' }, injectTo: 'head-prepend' }];
+    },
+    configureServer(server) {
+      // Finer clocks for these pages.
+      server.middlewares.use((req, res, next) => {
+        if (/^\/measure\.html|[?&]measure\b/.test(req.url ?? '')) {
+          res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+          res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+        }
+        next();
+      });
+      server.middlewares.use('/__measured', async (req, res) => {
+        try {
+          const name = decodeURIComponent((req.url ?? '').slice(1));
+          if (name && !/^[\w-][\w.-]{0,60}$/.test(name)) throw new Error('bad name');
+          res.setHeader('Content-Type', 'application/json');
+          if (req.method === 'POST') {
+            let body = '';
+            for await (const chunk of req) body += chunk;
+            await mkdir(MEASURED, { recursive: true });
+            await writeFile(path.join(MEASURED, `${name}.json`), `${JSON.stringify(JSON.parse(body), null, 1)}\n`);
+            res.end(JSON.stringify(`reports/performance/${name}.json`));
+          } else if (name === 'build') {
+            res.end(JSON.stringify({ ...(await weigh()), load: loadavg()[0], commit: git('rev-parse', '--short', 'HEAD'), changed: git('status', '--porcelain', '--', 'src', 'index.html', 'package.json') !== '' }));
+          } else if (name) {
+            res.end(await readFile(path.join(MEASURED, `${name}.json`), 'utf8'));
+          } else {
+            const files = await readdir(MEASURED).catch(() => []);
+            res.end(JSON.stringify(files.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5))));
+          }
+        } catch (error) {
+          res.statusCode = 400;
+          res.end(JSON.stringify(String(error.message ?? error)));
+        }
+      });
+    },
+  };
+}
+
 // One thing per line, so a change to the layout reads as a small diff.
 function format(layout) {
   const line = (value) => JSON.stringify(value).replace(/([:,])(?=\S)/g, '$1 ').replace(/^\{/, '{ ').replace(/\}$/, ' }');
@@ -116,5 +185,5 @@ function format(layout) {
 
 export default defineConfig({
   server: { port: 5183, strictPort: true },
-  plugins: [layoutFile(), movedPages(), shotFiles()],
+  plugins: [layoutFile(), movedPages(), shotFiles(), measuring()],
 });

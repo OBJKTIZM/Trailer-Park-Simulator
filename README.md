@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5183. Add `?skip=4` to start four days in.
+Then open http://localhost:5183. Add `?skip=4` to start four days in, and `?seed=1` (or any other) to get the same yard every time.
 
 `npm run build` puts the site in `dist/`. It uses relative paths, so it can be hosted in any folder.
 
@@ -42,6 +42,7 @@ These run on the dev server only and are left out of the build.
 | `/library.html` | Every piece on its own: worn, clean or clay, with its triangles, textures and memory. |
 | `/junk-preview.html` | A bench for the large junk. |
 | `/weather-bench.html` | A bench for the shared weathering layer. |
+| `/measure.html` | What the yard costs at several ages, and how that compares with before. Also `npm run measure -- <name>`, with no window. Keeps results in `reports/performance/`. |
 | `/rust-bench.html` | An earlier rust experiment. |
 
 ## Where things are
@@ -51,6 +52,7 @@ These run on the dev server only and are left out of the build.
 | `src/main.js` | Puts the yard together and runs it. The timings and limits are at the top. |
 | `src/layout.json` | Where everything stands (read through `src/layout.js`). |
 | `src/assets.js` | Everything that can be placed on the map. |
+| `src/seed.js` | Makes a yard repeatable (`?seed=`). |
 | `src/sim.js` | How things arrive, fall, pile up and sink. |
 | `src/weather-*.js` | The weathering every piece shares: rust, dirt, fading, mould. |
 | `src/props/` | The pieces. |
