@@ -44,7 +44,7 @@ The full numbers are in `reports/performance/baseline.json` and `baseline-again.
 | --- | --- |
 | Loaded twice at days 0 and 1, compared piece by piece, sand, grass, and every pixel | Same, 0 of 3.24 million pixels differ |
 | Both played on 300 steps | Same |
-| Its own loop run at 60, at 120 and at random frame times, 300 to 400 steps | Same |
+| Its own loop run at 60, at 120 and at random frame times, 300 steps | Same |
 | Server restarted; built-in browser, Chrome, Chrome with no window | Same |
 | A built site, loaded twice | Same as itself |
 | Seeds 1 and 2; no seed twice | All different |
@@ -114,8 +114,8 @@ What a frame saves when a thing is left out, as a share of the frame, and CPU ms
 | Sun and lamp shadows, not redrawn (frame) | 2%, 5% | 4%, 4% | 2%, −6% | 24%, 15% |
 | Fence (frame) | 9%, 10% | 10%, 10% | 6%, 9% | 0%, 19% |
 
-- CPU time in drawing at day 4: 19% `uniformMatrix4fv`, 16% the other `uniform` calls, the
-  rest spread across three's own bookkeeping for each draw. Profiled with Chrome's own
+- CPU time in drawing at day 4: 16 to 19% `uniformMatrix4fv`, 10 to 19% the other `uniform`
+  calls, the rest spread across three's own bookkeeping for each draw. Profiled with Chrome's own
   profiler: `npm run measure -- x profile`.
 - Playing: about 75% of CPU time is the sand. Its normals are 36 to 38%, piling and
   digging about 30%, the rest of the grid about 10%. Things moving is 5%.
@@ -170,7 +170,7 @@ come up. Leave 10 until the ground tuner has settled what each spot remembers.
 
 ### On the methods
 
-- **Instancing** suits this yard: 744 of 917 meshes share a shape with four or more others.
+- **Instancing** suits this yard: 744 of 917 meshes use a shape that is used four times or more.
   It needs one shape and one material per set. `InstancedMesh` draws many copies in one
   call; per-copy values go in attributes or a texture. `InstancedMesh2` (MIT, with culling,
   per-copy uniforms and LOD, including for shadows) is an option instead of writing it.
