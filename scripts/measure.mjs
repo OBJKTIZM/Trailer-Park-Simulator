@@ -23,6 +23,7 @@ const address = await new Promise((resolve, reject) => {
     if (found) resolve(found[0]);
   });
   chrome.on('exit', () => reject(new Error(`Chrome closed: ${text}`)));
+  chrome.on('error', () => reject(new Error(`no Chrome at ${CHROME}: say where it is with CHROME=`)));
 });
 const socket = new WebSocket(address);
 await new Promise((resolve) => (socket.onopen = resolve));
@@ -69,7 +70,7 @@ async function profile(doing) {
 try {
   const { targetId } = await send('Target.createTarget', { url: PAGE });
   ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }));
-  for (let i = 0; i < 100 && !(await ask('!!window.bench')); i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 100 && !(await ask('!!window.bench').catch(() => false)); i++) await new Promise((r) => setTimeout(r, 100));
   if (ages === 'profile') {
     await send('Profiler.enable');
     await ask(`bench.openYard('${seed}', 4).then((run) => { window.run = run; bench.timeDraws(run, 60); for (let i = 0; i < 120; i++) run.yard.step(1 / 60); })`);
