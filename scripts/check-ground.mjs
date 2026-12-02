@@ -139,6 +139,9 @@ try {
   await page.yard(`?seed=${place.seed}&skip=${place.day}&tune`);
   await page.ask('for (let i = 0; i < 120; i++) entropy.step(1 / 60)');
   const plainYard = await page.ask(FINGERPRINT);
+  // The shading in crevices must skip the grass, or it speckles (see post.js).
+  const skips = await page.ask(`entropy.post.passes.occlusion.blendMaterial.fragmentShader.includes('tScene')`);
+  check(skips, 'the shading in crevices skips the grass');
   check(plainYard === tunerYard, "the tuner's yard is the plain yard", `day ${place.day}, seed ${place.seed}: ${plainYard}`);
 } catch (error) {
   failed++;

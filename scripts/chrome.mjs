@@ -71,6 +71,7 @@ export async function openChrome(port = PORT) {
     stopped = true;
     await go(query);
     for (let i = 0; i < 900 && !(await ask('!!window.entropy?.terrain').catch(() => false)); i++) await wait(200);
+    await ask('entropy.started'); // its programs built, its own loop started: then stop it
     await ask('entropy.renderer.setAnimationLoop(null)');
   };
   const close = async () => {

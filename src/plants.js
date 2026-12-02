@@ -222,7 +222,7 @@ export function createPlants({ terrain, rings = [], paths = [], blocked = () => 
   }
   start();
 
-  return {
+  const plants = {
     group,
 
     // Every reshape, after the ground has moved on by `dt` seconds.
@@ -305,11 +305,18 @@ export function createPlants({ terrain, rings = [], paths = [], blocked = () => 
       shared.uPlantGust.value = wind;
     },
 
-    reset: start,
+    // Back to the start, laid out at once (not at the next reshape) so nothing pops in.
+    reset() {
+      start();
+      plants.update(0);
+    },
 
     // How many of each kind are up, for the tuner and for checking.
     counts() {
       return Object.fromEntries(kinds.map((k) => [k.key, k.meshes[0].count + k.meshes[1].count]));
     },
   };
+  // The grass that has always been there shows from the first frame.
+  plants.update(0);
+  return plants;
 }

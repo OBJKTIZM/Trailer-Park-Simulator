@@ -143,8 +143,10 @@ function placeCamera({ yard }, { position, target }) {
 function dress({ yard }) {
   yard.tuning.show(view);
   for (const object of yard.tuning.hideable) object.visible = !hidden;
-  // The finishing passes would tint the colours of what a spot remembers.
-  yard.post.enabled = view === 0;
+  // The finishing effects would tint the colours of what a spot remembers, so they are off
+  // for those views. The passes themselves stay on: the scene is smoothed in theirs (the
+  // canvas has no smoothing of its own).
+  for (const pass of Object.values(yard.post.passes)) pass.enabled = view === 0;
 }
 
 // The mail's mound and other things turn themselves on as the yard is played, so hiding

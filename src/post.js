@@ -151,6 +151,11 @@ export function createPost(renderer, scene, camera) {
   // picture and skips what is marked, and the sand within a couple of pixels of it,
   // which the grass's depth would speckle too.
   const blend = occlusion.blendMaterial;
+  // This leans on how three's GTAOPass is put together (checked against three 0.187). If an
+  // update changes it, stop here and say so, rather than let the grass quietly speckle again.
+  if (!blend?.uniforms?.tDiffuse || !blend.uniforms.intensity || typeof occlusion.render !== 'function' || !/texel\.rgb, intensity/.test(blend.fragmentShader)) {
+    throw new Error('post.js: three.js GTAOPass has changed, so the grass would speckle again. Look at how it blends its shading (blendMaterial) and redo the swap below.');
+  }
   blend.uniforms.tScene = { value: null };
   blend.uniforms.texel = { value: new THREE.Vector2() };
   blend.blending = THREE.NoBlending;
@@ -198,6 +203,18 @@ export function createPost(renderer, scene, camera) {
   return {
     enabled: true,
     passes: { occlusion, bloom, focus, grade },
+
+    // Build the scene's shader programs ahead, in the background, for the target they are
+    // drawn into, so the first frame does not stop to make them all (performance report,
+    // item 7). Resolves when they are ready.
+    async warm() {
+      renderer.setRenderTarget(sceneTarget);
+      try {
+        await renderer.compileAsync(scene, camera);
+      } finally {
+        renderer.setRenderTarget(null);
+      }
+    },
 
     setSize(width, height) {
       const ratio = renderer.getPixelRatio();

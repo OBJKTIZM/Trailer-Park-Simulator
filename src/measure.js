@@ -41,6 +41,7 @@ async function openYard(seed, skip) {
     await rest(50);
     if (performance.now() - asked > 180000) throw new Error('the yard did not load');
   }
+  await win.entropy.started; // its shader programs built and its own loop going
   const { renderer, sim } = win.entropy;
   renderer.setPixelRatio(RATIO);
   win.dispatchEvent(new Event('resize'));
@@ -89,7 +90,7 @@ function fingerprint({ yard, sim }) {
   }
   for (const n of yard.terrain.mesh.geometry.attributes.position.array) add(n);
   for (const n of yard.terrain.mesh.geometry.attributes.aWet.array) add(n);
-  for (const n of yard.grass.mesh.instanceMatrix.array) add(n);
+  for (const mesh of yard.plants.group.children) for (let i = 0; i < mesh.count * 16; i++) add(mesh.instanceMatrix.array[i]);
   return (h >>> 0).toString(16);
 }
 
@@ -152,7 +153,7 @@ function timeSteps({ yard }, steps = 240) {
   watch(yard.terrain, 'end', 'sand grid, with its normals');
   watch(yard.debris, 'update', 'debris');
   watch(yard.effects, 'update', 'effects');
-  watch(yard.grass, 'update', 'grass');
+  watch(yard.plants, 'animate', 'grass');
   watch(yard.fence, 'update', 'fence');
   // Reshaping the sand: from terrain.begin() to debris.update(), the last thing it does,
   // all of it (the trash following the sand and the plants included).
@@ -235,7 +236,7 @@ async function whatIfs(run) {
     'weathering on things': () => {
       const was = meshes.map((m) => m.material);
       const before = meshes.map((m) => m.onBeforeRender);
-      const plain = new yard.grass.mesh.material.constructor({ color: '#998877', roughness: 0.8 });
+      const plain = new yard.terrain.mesh.material.constructor({ color: '#998877', roughness: 0.8 });
       for (const m of meshes) {
         m.material = Array.isArray(m.material) ? m.material.map(() => plain) : plain;
         m.onBeforeRender = () => {};
@@ -249,9 +250,9 @@ async function whatIfs(run) {
     'fence lights': hide(...fenceLights),
     fence: hide(yard.fence.group),
     poles: hide(yard.poles.group),
-    grass: hide(yard.grass.mesh),
+    grass: hide(yard.plants.group),
     'sand, near and far': hide(yard.terrain.mesh, yard.ground),
-    'everything else standing': hide(...scene.children.filter((o) => !still.has(o) && !o.isLight && ![yard.fence.group, yard.poles.group, yard.grass.mesh].includes(o))),
+    'everything else standing': hide(...scene.children.filter((o) => !still.has(o) && !o.isLight && ![yard.fence.group, yard.poles.group, yard.plants.group].includes(o))),
     // A quarter of the pixels.
     'three quarters of the pixels': () => {
       renderer.setPixelRatio(RATIO / 2);

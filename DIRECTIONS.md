@@ -195,7 +195,7 @@ Refinements, one at a time, each shown before and after on seed 1:
   the path's edges, Yorkshire-fog on damp ground that has grown over, the sedge on wet ground,
   cock's-foot on ground fed by the trash. They come up, put up flowering stems, brown, slump and
   go with the ground; nothing grows under what lies there. Their flowering stems can be turned
-  off with one number (`plants.heads`). The thin dry grass from before stays. Same yard on the
+  off with one number (`plants.heads`). The thin dry grass from before was taken out (2026-12-02), leaving the nine; the dry grasses now show from the first frame. Same yard on the
   same seed with and without them. Cost: 18 more draws and about 70,000 more triangles a frame
   (about 8%), no shadows; the update is too quick to measure. Still to decide: placement by
   each species' needs as the catalogue's scene does it, more of the catalogue's plants, and the
@@ -238,9 +238,9 @@ Refinements, one at a time, each shown before and after on seed 1:
   after a clear-out the paper is gone within 4 weeks and the last caps within 8. Each spot's
   `litter` now holds how much lies there. The three pieces are files of their own in
   `src/props/debris/`; they have their own random numbers, so leaving debris moves nothing
-  else. Numbers in the Debris group of the tuner. The debris and the nine grasses are ready for
-  the Library (`DEBRIS_LIBRARY`, `PLANT_LIBRARY`); adding them to `src/library.js` is left to
-  the session working on it, as asked (2026-12-02).
+  else. Numbers in the Debris group of the tuner. The debris and the nine grasses are in the
+  Library, in sections of their own (2026-12-02). Paper scraps had creases 6 cm deep, from before
+  step 2, so each stood up like a small tent; they are now a few millimetres, and scraps lie flat.
 - **Timings on mains** (2026-12-02), `npm run measure`, dev against dev, two runs each
   (`reports/performance/step2-mains.json`, `step2-mains-again.json`, against step 1's `mains`
   pair). Still no late frames at 60 Hz at any age. A frame flat out at day 30 went from 8.2 and
@@ -254,8 +254,9 @@ Refinements, one at a time, each shown before and after on seed 1:
   cameras see); item 8, shadows redrawn every other frame, and at once after a jump; item 6, the
   sun's shadow map 2048 instead of 4096 (cannot be told apart side by side) and no smoothing on
   the canvas itself (the passes already smooth; with them off, as in the tuner's data views,
-  edges are a little rough). Item 7 (warming the programs up) is left: the slow first frame did
-  not happen on mains. Same yard and same pictures on seed 1, apart from shadow edges a shade
+  edges were a little rough; the tuner's data views now keep the passes and switch off only
+  the effects). Item 7, done after the merge: the shader programs are built in the background
+  before the first frame (day 4's first frame 150 ms, from 376 and 396). Same yard and same pictures on seed 1, apart from shadow edges a shade
   softer. On mains (`reports/performance/fixes-mains.json`, `fixes-mains-again.json`, against
   the step 2 pair): shadow draws at day 30 from 1,117 to 724, all draws in a frame that redraws
   shadows from 2,764 to 2,371 (and 1,647 in one that does not); a frame flat out at day 30 from
@@ -274,7 +275,7 @@ Refinements, one at a time, each shown before and after on seed 1:
 
 - **Want:** manage frame rate as assets and structures grow, and keep checking it.
 - **Want:** track triangles, textures and size. Spend no detail where nobody looks: backs, undersides. Reuse textures, colours and effects.
-- The research into methods is done and ranked in the report below. **Decided** (2026-12-02): the small fixes (items 1, 2, 6 and 8) are done; see the ground section above for what they bought. The large change (items 3 and 4, drawing repeated things together) is to be brought up before step 4. Item 7 is left until a slow first frame shows up again.
+- The research into methods is done and ranked in the report below. **Decided** (2026-12-02): the small fixes (items 1, 2, 6, 7 and 8) are done; see the ground section above for what they bought. The large change (items 3 and 4, drawing repeated things together) is to be brought up before step 4. Item 7 is done too.
 
 There now: everything is made in code, with no models or image textures loaded. The
 build is 1.14 MB of script (344 KB compressed). The library shows what each piece costs.

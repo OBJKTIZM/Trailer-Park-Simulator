@@ -7,7 +7,6 @@ import { createTrashCan } from './trashcan.js';
 import { createEffects } from './effects.js';
 import { createPost } from './post.js';
 import { createFence, createPoles } from './scenery.js';
-import { createGrass } from './grass.js';
 import { createPlants } from './plants.js';
 import { THIN } from './props/plants/kit.js';
 import { createWaterMain } from './watermain.js';
@@ -156,9 +155,10 @@ const fence = createFence(fenceOptions(LAYOUT));
 const poles = createPoles(LAYOUT.lampPost);
 const waterMain = createWaterMain(LAYOUT.waterMain);
 
-// Thin grass where the sand is left alone: round the post, round the can on the side
-// the bags don't pile up on, round the water main's pad, and in odd tufts along the
-// edges of the trail, where feet don't quite reach.
+// Where grass has always grown, because the sand is left alone there: round the post,
+// round the can on the side the bags don't pile up on, round the water main's pad, and
+// in odd tufts along the edges of the trail, where feet don't quite reach. The grasses
+// that like it dry grow here (see plants.js); `tufts` is how thick it is.
 const verge = [];
 for (let z = -4.6; z < 4.6; z += 0.4) {
   for (const side of [-1, 1]) {
@@ -177,9 +177,8 @@ const oldGrass = [
   { x: waterMain.pad.x, z: waterMain.pad.z, inner: waterMain.pad.radius * 0.85, outer: waterMain.pad.radius + 0.28, tufts: 30 },
   ...verge,
 ];
-// The grass and the plants have random numbers of their own, so they never move
-// anything else in the yard.
-const grass = rolls('the grass', () => createGrass(oldGrass), true);
+// The plants have random numbers of their own, so they never move anything else in the
+// yard. `oldGrass` is where grass has always grown: the dry grasses grow there.
 // The grasses, each where its kind would grow (see plants.js).
 const plants = rolls(
   'the plants',
@@ -195,7 +194,7 @@ const plants = rolls(
     }),
   true,
 );
-scene.add(fence.group, poles.group, grass.mesh, plants.group, waterMain.group);
+scene.add(fence.group, poles.group, plants.group, waterMain.group);
 
 scene.updateMatrixWorld(true);
 
@@ -1632,7 +1631,6 @@ function advance(realDt) {
   lampClock += realDt;
   poles.update(dayness, lampClock);
   const wind = gustNow();
-  grass.update(lampClock, wind);
   plants.animate(lampClock, wind);
   THIN.uThinScreen.value = renderer.domElement.height; // grass is kept a pixel wide, in these pixels
   fence.update(lampClock, wind, dayness);
@@ -1715,7 +1713,7 @@ function play(dt) {
   for (owed += dt; owed >= STEADY_STEP; owed -= STEADY_STEP) step(STEADY_STEP);
 }
 
-renderer.setAnimationLoop((now) => {
+function tick(now) {
   timer.update(now);
   // The first frame's time can be from before the timer started: never run backwards.
   const dt = Math.max(0, Math.min(timer.getDelta(), 0.1));
@@ -1723,7 +1721,13 @@ renderer.setAnimationLoop((now) => {
   updateGlide(dt);
   controls.update();
   draw(dt);
-});
+}
+// The shader programs are built first, in the background, so the first frame does not
+// stall making them; if that takes more than 4 seconds the yard starts anyway. Whatever
+// stops the yard's own loop to drive it (the measuring page, the checks) waits for this.
+const started = Promise.race([post.warm(), new Promise((resolve) => setTimeout(resolve, 4000))])
+  .catch(() => {})
+  .then(() => renderer.setAnimationLoop(tick));
 
 // P switches the finishing passes off and on, to compare.
 window.addEventListener('keydown', (ev) => {
@@ -1753,7 +1757,7 @@ if (import.meta.env.DEV) {
     }
     return (performance.now() - t0) / frames;
   };
-  window.entropy = { fence, junk, sim, mail, packages, appliances, trash, bags, step, draw, benchmark, post, gustNow, renderer, camera, scene, controls };
+  window.entropy = { fence, junk, sim, mail, packages, appliances, trash, bags, step, draw, benchmark, post, gustNow, renderer, camera, scene, controls, started };
   // What the measuring page (/measure.html) looks at as well.
   // What the ground tuner (/ground.html) works it by. Its yard waits to be played.
   if (TUNING) {
@@ -1761,7 +1765,7 @@ if (import.meta.env.DEV) {
     document.body.classList.add('tuning');
     window.entropy.tuning = { ...world.tune, set: (numbers) => (world.tune.set(numbers), plants.update(0), freshShadows()), freshShadows, plants, thin: THIN, skipAhead, shutLeak: (shut) => (leakShut = shut), hideable: [sim.group, mailMound.mesh, debris.group], leaveFrame: () => (autoFramed = false) };
   }
-  Object.assign(window.entropy, { terrain, ground: world.ground, effects, poles, grass, waterMain, mailbox, can, mailMound, debris, skipped: performance.now() - skipStarted });
+  Object.assign(window.entropy, { terrain, ground: world.ground, effects, poles, plants, waterMain, mailbox, can, mailMound, debris, skipped: performance.now() - skipStarted });
 }
 
 // While developing, a switcher in the corner moves between the yard, the map

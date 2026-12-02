@@ -13,6 +13,8 @@ import { NEW_WEATHER } from './weather-mode.js';
 import { follow, mountSwitcher, openTool } from './tools.js';
 import { assetNamed } from './assets.js';
 import { STRUCTURE_ASSETS } from './props/structures/index.js';
+import { DEBRIS_LIBRARY } from './props/debris/index.js';
+import { PLANT_LIBRARY } from './props/plants/index.js';
 import { mountTrashBench } from './trash-bench.js';
 import { bytes, measure, notShared, pngBytes, textureSizes } from './asset-stats.js';
 
@@ -37,7 +39,7 @@ const SHOWN = 6; // samples shown for a piece that is different every time
 // ---------------------------------------------------------------- assets
 
 // The grid's sections, in order. Within each, pieces are alphabetical.
-const SECTIONS = ['junk', 'trash', 'mail', 'deliveries', 'structures'];
+const SECTIONS = ['junk', 'trash', 'debris', 'plants', 'mail', 'deliveries', 'structures'];
 
 async function loadAssets() {
   const named = (section, kinds) => Object.entries(kinds).map(([name, make]) => ({ section, name, make }));
@@ -45,6 +47,9 @@ async function loadAssets() {
     ...STRUCTURE_ASSETS.map(({ name, make, standIn }) => ({ section: 'structures', name, make, standIn })),
     ...named('junk', { television: makeTelevision, tyre: makeTyre, 'shopping trolley': makeTrolley, mattress: makeMattress }),
     ...named('trash', { ...TRASH_KINDS, 'rubbish bag': makeBag }),
+    // These wear in the yard by their own rules (debris.js, plants.js), so they are shown as made.
+    ...named('debris', DEBRIS_LIBRARY),
+    ...named('plants', PLANT_LIBRARY),
     ...named('mail', MAIL_KINDS),
     ...named('deliveries', { parcel: makePackage, 'fridge crate': makeFridge, 'washer crate': makeWasher }),
   ];
