@@ -256,7 +256,13 @@ Refinements, one at a time, each shown before and after on seed 1:
   the canvas itself (the passes already smooth; with them off, as in the tuner's data views,
   edges were a little rough; the tuner's data views now keep the passes and switch off only
   the effects). Item 7, done after the merge: the shader programs are built in the background
-  before the first frame (day 4's first frame 150 ms, from 376 and 396). Same yard and same pictures on seed 1, apart from shadow edges a shade
+  before the first frame (day 4's first frame 150 ms, from 376 and 396).
+- **Decided** (2026-12-02): **cap the frames.** The live site woke the fans. The yard drew as many
+  frames as the screen offered (120 a second on a ProMotion screen, twice what was measured) and
+  never rested. Now at most 60 a second, and 20 while paused with nobody moving the camera or
+  the pointer for 2 seconds. Same yard on the same seed. The biggest load left is the trash:
+  each piece drawn on its own with its own weathered materials, about 6 ms of the processor's
+  7.6 ms a frame at day 30; the report's items 3 and 4 are the cure, to bring up before step 4. Same yard and same pictures on seed 1, apart from shadow edges a shade
   softer. On mains (`reports/performance/fixes-mains.json`, `fixes-mains-again.json`, against
   the step 2 pair): shadow draws at day 30 from 1,117 to 724, all draws in a frame that redraws
   shadows from 2,764 to 2,371 (and 1,647 in one that does not); a frame flat out at day 30 from

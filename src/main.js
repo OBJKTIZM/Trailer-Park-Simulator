@@ -1713,7 +1713,24 @@ function play(dt) {
   for (owed += dt; owed >= STEADY_STEP; owed -= STEADY_STEP) step(STEADY_STEP);
 }
 
+// At most 60 frames a second, however fast the screen refreshes: a 120 Hz screen would
+// otherwise draw twice as many, for no difference to see, and keep the machine working
+// flat out. Paused, with nobody moving the camera or the pointer for a couple of seconds,
+// 20 a second: the grass and the water still stir, and the machine can rest. A frame
+// skipped is not lost time: the next one catches up on it.
+const BUSY_GAP = 1000 / 60;
+const RESTING_GAP = 1000 / 20;
+let lastFrame = -Infinity;
+let busyUntil = 0;
+const busy = () => (busyUntil = performance.now() + 2000);
+controls.addEventListener('change', busy);
+for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(type, busy, { passive: true });
 function tick(now) {
+  const resting = speed === 0 && !glide && now > busyUntil;
+  // A little under the gap, so a 60 Hz screen's frames, which come a shade early or late,
+  // are all drawn.
+  if (now - lastFrame < (resting ? RESTING_GAP : BUSY_GAP) - 2) return;
+  lastFrame = now;
   timer.update(now);
   // The first frame's time can be from before the timer started: never run backwards.
   const dt = Math.max(0, Math.min(timer.getDelta(), 0.1));
