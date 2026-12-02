@@ -22,28 +22,102 @@ body {
   touch-action: none;
 }
 
-/* One small pill along the bottom: play/pause, speed, day and night, start over. */
+/* ---------------------------------------------------------------- the bar
+
+   One pill along the bottom: the time of day, start over, the speed. The seam
+   between its halves is at the middle of the screen, under the bin, so the time
+   opens to the left and the speed to the right without the rest moving. */
 #bar {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: 16px;
-  transform: translateX(-50%);
+  display: flex;
+  pointer-events: none;
+}
+
+#bar > .side {
+  flex: 1;
+  display: flex;
+}
+
+#bar > .left {
+  justify-content: flex-end;
+}
+
+#bar .half,
+#bar .mid {
+  pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
+  height: 44px;
+  padding: 4px 5px;
   background: rgba(16, 22, 34, 0.55);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-button {
+#bar .left .half {
+  flex-direction: row-reverse;
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+}
+
+#bar .right .half {
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+}
+
+#bar .mid {
+  flex: none;
+  border-left: 0;
+  border-right: 0;
+}
+
+/* The drawer: 0fr to 1fr, so it opens to exactly its content's width. */
+#bar .drawer {
+  display: grid;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#bar .drawer > .inner {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#bar .open .drawer {
+  grid-template-columns: 1fr;
+}
+
+#bar .open .drawer > .inner {
+  opacity: 1;
+  transition-delay: 0.08s;
+}
+
+/* The room goes on the slider, not the drawer, so a closed drawer is truly 0 wide. */
+#bar .left .slider {
+  margin: 0 10px 0 12px;
+}
+
+#bar .right .slider {
+  margin: 0 12px 0 10px;
+}
+
+/* ---------------------------------------------------------------- the faces */
+
+#bar .face {
+  position: relative;
   display: grid;
   place-items: center;
+  flex: none;
+  width: 36px;
   height: 36px;
-  min-width: 36px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -51,25 +125,32 @@ button {
   color: #fff;
   font: inherit;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
 
-button:hover {
-  background: rgba(255, 255, 255, 0.12);
+#bar .half:hover .face,
+#bar .open .face,
+#bar .face:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
-button:focus-visible {
+#bar .face:active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+#bar button:focus-visible,
+#bar input:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.7);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
-button svg {
+#bar svg {
   width: 18px;
   height: 18px;
-  fill: currentColor;
 }
 
-button svg.line {
+#bar svg.line {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -77,41 +158,341 @@ button svg.line {
   stroke-linejoin: round;
 }
 
-/* Paused shows the play triangle, running shows the bars. */
-#play .play,
-#play.paused .pause {
+/* Time of day. A sun by day and a moon by night, one at a time (see showTime). */
+#bar .time-face {
+  overflow: hidden;
+}
+
+#bar .time-face .sky,
+#bar .time-face .act {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#bar .time-face .sun,
+#bar .time-face .moon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.15s, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Until the first frame sets them, it is morning. */
+#bar .time-face .moon {
+  opacity: 0;
+}
+
+/* Pointing at it shrinks the sky away and shows what a click will do. */
+#bar .time-face .act {
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+#bar .time-face .act svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+#bar .time-face .act .pause,
+#bar .cycling .time-face .act .play {
   display: none;
 }
 
-#play.paused .play {
+#bar .cycling .time-face .act .pause {
   display: block;
 }
 
-.speed {
-  min-width: 44px;
-  padding: 0 10px;
+#bar .time-face:hover .sky {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+#bar .time-face:hover .act {
+  opacity: 1;
+  transform: none;
+}
+
+#bar .time-face:active .act {
+  transform: scale(0.88);
+}
+
+/* While day and night run, a thin ring turns round it. */
+#bar .cycling .time-face::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.55);
+  animation: bar-spin 2.4s linear infinite;
+}
+
+#bar.paused .cycling .time-face::after {
+  animation-play-state: paused;
+}
+
+@keyframes bar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Start over. The lid lifts on its hinge when pointed at, and flips right off when clicked. */
+#bar .trash-face {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+#bar .trash-face:hover {
+  color: #fff;
+}
+
+#bar .trash-face .lid {
+  transform-origin: 19px 7px;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#bar .trash-face:hover .lid {
+  transform: rotate(18deg) translateY(-1px);
+}
+
+#bar .trash-face.dumped .lid {
+  animation: bar-flip 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#bar .trash-face.dumped .can {
+  animation: bar-shake 0.4s ease;
+}
+
+@keyframes bar-flip {
+  40% {
+    transform: rotate(60deg) translate(2px, -3px);
+  }
+}
+
+@keyframes bar-shake {
+  25% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
+  75% {
+    transform: translateX(-0.5px);
+  }
+}
+
+/* Speed. Always one digit, so it stays round; paused shows amber bars. */
+#bar .speed-face {
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-#cycle[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.92);
-  color: #141a26;
+#bar .speed-face .num {
+  display: block;
 }
 
-#reset {
-  opacity: 0.75;
+#bar .speed-face .bars {
+  display: none;
+  width: 14px;
+  height: 14px;
 }
 
-#reset:hover {
+#bar .paused .speed-face {
+  color: #ffb23f;
+}
+
+#bar .paused .speed-face .num {
+  display: none;
+}
+
+#bar .paused .speed-face .bars {
+  display: block;
+}
+
+/* A small nudge in the direction the speed just went. */
+#bar .speed-face.bump-up .num {
+  animation: bar-bump-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#bar .speed-face.bump-down .num {
+  animation: bar-bump-down 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes bar-bump-up {
+  from {
+    transform: translateX(-5px);
+    opacity: 0.4;
+  }
+}
+
+@keyframes bar-bump-down {
+  from {
+    transform: translateX(5px);
+    opacity: 0.4;
+  }
+}
+
+/* ---------------------------------------------------------------- sliders */
+
+#bar .slider {
+  position: relative;
+  width: 168px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+#bar .slider input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+#bar .slider input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+#bar .slider input::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+#bar .slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+#bar .slider input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+#bar .slider input:hover::-webkit-slider-thumb {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 5px rgba(255, 255, 255, 0.18);
+}
+
+#bar .slider input:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+#bar .slider .track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#bar .slider .ticks {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  height: 0;
+}
+
+#bar .slider .ticks i {
+  position: absolute;
+  top: 6px;
+  width: 1px;
+  height: 4px;
+  margin-left: -0.5px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* The sky across 24 hours, midnight to midnight, as the yard lights it: the sun
+   is up from 6:00 to 18:00. */
+#time-slider .track {
+  background: linear-gradient(90deg, #1b2340 0%, #232c52 19%, #e98a5c 24%, #f3cf8a 27%, #b9dcf2 33%, #d6ecf8 50%,
+    #b9dcf2 67%, #f2b86f 73%, #d4664f 76%, #3b3363 81%, #1b2340 100%);
+  opacity: 0.9;
+}
+
+#speed-slider .track {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* The fill glides to a clicked step, and follows the thumb exactly while dragged. */
+#speed-slider .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#speed-slider.dragging .fill {
+  transition: none;
+}
+
+/* ---------------------------------------------------------------- toast */
+
+/* A word above the bar when a key does something out of sight: paused, started over. */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translate(-50%, 6px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 22, 34, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+
+#toast.show {
   opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* Fingers need bigger targets than a mouse pointer. */
 @media (pointer: coarse) {
-  button {
+  #bar .half,
+  #bar .mid {
+    height: 52px;
+  }
+
+  #bar .face {
+    width: 44px;
     height: 44px;
-    min-width: 44px;
+  }
+
+  #bar .slider {
+    width: 140px;
   }
 }

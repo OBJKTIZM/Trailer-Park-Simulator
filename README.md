@@ -28,9 +28,10 @@ Then open http://localhost:5183. Add `?skip=4` to start four days in, and `?seed
 | Click the mailbox, the can or the water main | Move in on it |
 | Double-click open ground | Go back to the whole yard |
 | Space | Pause and play |
+| Delete | Start over (so does reloading the page) |
 | P | Turn the finishing passes off and on |
 
-The bar at the bottom pauses, changes speed, switches the day and night cycle on, and starts over.
+The bar at the bottom has the time of day on the left, start over in the middle and the speed on the right. Point at the sun (or moon) or the speed to open its slider. Clicking the sun or moon runs day and night or holds the time; dragging the time holds it there. Clicking the speed steps it from 1× up to 9× and back down.
 
 ## Pages for building it
 

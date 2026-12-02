@@ -31,8 +31,8 @@ import { easeIn, easeOut, gauss, pick, rand, randomQuat, smoothstep, TAU } from 
 // ---------------------------------------------------------------- tuning
 
 const DAY_SECONDS = 48; // real seconds per simulated day at 1x
-const START_OF_DAY = 7 / 24;
-const STEADY_LIGHT = 9.5 / 24; // time of day the light is held at when the day/night cycle is off
+const START_OF_DAY = 7 / 24; // where a running day starts again after starting over
+const STEADY_LIGHT = 9.5 / 24; // the time of day the yard opens at, held until day and night are set running
 
 // Average seconds between arrivals at 1x.
 const MAIL_EVERY = 2.4;
@@ -1315,36 +1315,174 @@ canvas.addEventListener('pointerleave', () => setHovered(null));
 
 // ---------------------------------------------------------------- HUD
 
+// The bar along the bottom (see index.html and style.css): the time of day on
+// the left, start over in the middle, the speed on the right. Pointing at either
+// end opens its slider; Space pauses and plays, Delete starts over.
+
 const $ = (id) => document.getElementById(id);
-const SPEEDS = [1, 3, 10]; // the speed button steps through these
-let speed = 1;
-let running = 1; // the speed to go back to after a pause
-let cycle = false; // day/night cycle; off holds the light steady
+const bar = $('bar');
+const MIN_SPEED = 1;
+const MAX_SPEED = 9; // one digit, so the speed button stays round
+let speed = 1; // what the yard runs at: 0 while paused
+let running = 1; // the speed it plays at
+let cycle = false; // day and night run on their own; off holds the time where it was put
+let timeOfDay = STEADY_LIGHT; // 0..1 from midnight
+
+// Opens at once, closes a moment after the pointer leaves, and stays open while
+// a slider is held or has focus from the keyboard.
+function hoverOpen(half, face) {
+  let timer = 0;
+  let held = false;
+  const set = (open) => {
+    half.classList.toggle('open', open);
+    face.setAttribute('aria-expanded', String(open));
+  };
+  const close = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!held && !half.matches(':hover') && !half.contains(document.activeElement)) set(false);
+    }, 260);
+  };
+  half.addEventListener('pointerenter', () => {
+    clearTimeout(timer);
+    set(true);
+  });
+  half.addEventListener('pointerleave', close);
+  half.addEventListener('focusin', () => {
+    clearTimeout(timer);
+    set(true);
+  });
+  half.addEventListener('focusout', close);
+  // Touch has no hover: the first tap on the face only opens it. (Added before the
+  // faces' own clicks, so it can keep that tap from them.)
+  let touch = false;
+  face.addEventListener('pointerdown', (ev) => (touch = ev.pointerType === 'touch'));
+  face.addEventListener('click', (ev) => {
+    if (touch && !half.classList.contains('open')) {
+      ev.stopImmediatePropagation();
+      set(true);
+    }
+  });
+  half.addEventListener('pointerdown', () => (held = true));
+  // Letting go of a slider gives up its focus too, so the drawer closes when the
+  // pointer leaves.
+  window.addEventListener('pointerup', () => {
+    if (!held) return;
+    held = false;
+    if (half.contains(document.activeElement)) document.activeElement.blur();
+    close();
+  });
+}
+hoverOpen($('time'), $('time-face'));
+hoverOpen($('speed'), $('speed-face'));
+
+// A click shouldn't leave a button focused, or Space would press it again instead of pausing.
+for (const b of bar.querySelectorAll('button')) b.addEventListener('pointerdown', (ev) => ev.preventDefault());
+
+// A word above the bar, for what a key did out of sight.
+let toastTimer = 0;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1100);
+}
+
+// Restart a one-off CSS animation on `el`.
+function nudge(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
+// ---- speed
+
+const speedInput = $('speed-slider').querySelector('input');
+const along = (s) => (s - MIN_SPEED) / (MAX_SPEED - MIN_SPEED); // 0..1 along the slider
+for (let s = MIN_SPEED; s <= MAX_SPEED; s++) {
+  $('speed-slider').querySelector('.ticks').insertAdjacentHTML('beforeend', `<i style="left:${along(s) * 100}%"></i>`);
+}
+let rising = true; // which way a click on the speed goes next
 
 function setSpeed(next) {
   speed = next;
   if (next > 0) running = next;
-  $('play').classList.toggle('paused', next === 0);
-  $('play').title = next === 0 ? 'Play (Space)' : 'Pause (Space)';
-  $('play').setAttribute('aria-label', next === 0 ? 'Play' : 'Pause');
-  $('speed').textContent = `${running}×`;
-  $('speed').setAttribute('aria-label', `Speed ${running}×`);
+  const paused = speed === 0;
+  bar.classList.toggle('paused', paused);
+  $('speed').classList.toggle('paused', paused);
+  $('speed-face').querySelector('.num').textContent = `${running}×`;
+  $('speed-face').setAttribute('aria-label', paused ? `Paused at ${running}×` : `Speed ${running}×`);
+  $('speed-face').title = rising ? 'Click for faster' : 'Click for slower';
+  speedInput.value = running;
+  $('speed-slider').querySelector('.fill').style.width = `calc(${along(running) * 100}% + ${8 - 16 * along(running)}px)`;
 }
 
-$('play').addEventListener('click', () => setSpeed(speed === 0 ? running : 0));
-// Faster each click, round to 1× again. Picking a speed while paused also plays.
-$('speed').addEventListener('click', () => setSpeed(SPEEDS[(SPEEDS.indexOf(running) + 1) % SPEEDS.length]));
-
-// A mouse click shouldn't leave a button focused, or Space would press it again
-// instead of pausing.
-for (const b of document.querySelectorAll('#bar button')) b.addEventListener('pointerdown', (ev) => ev.preventDefault());
-
-$('cycle').addEventListener('click', (ev) => {
-  cycle = !cycle;
-  ev.currentTarget.setAttribute('aria-pressed', String(cycle));
+// Clicking the speed steps it up one at a time; from the top it steps back down,
+// and from the bottom up again. Picking a speed while paused also plays.
+$('speed-face').addEventListener('click', () => {
+  if (running >= MAX_SPEED) rising = false;
+  else if (running <= MIN_SPEED) rising = true;
+  const before = running;
+  const next = running + (rising ? 1 : -1);
+  if (next >= MAX_SPEED) rising = false;
+  if (next <= MIN_SPEED) rising = true;
+  setSpeed(next);
+  nudge($('speed-face'), next > before ? 'bump-up' : 'bump-down');
 });
 
-$('reset').addEventListener('click', () => {
+speedInput.addEventListener('pointerdown', () => $('speed-slider').classList.add('dragging'));
+window.addEventListener('pointerup', () => $('speed-slider').classList.remove('dragging'));
+speedInput.addEventListener('input', () => {
+  const next = Number(speedInput.value);
+  if (next !== speed) setSpeed(next);
+});
+
+// ---- time of day
+
+const timeInput = $('time-slider').querySelector('input');
+let skyShown = ''; // what the sun and moon were last set to, to skip writing it again
+
+// The sun by day and the moon by night, one at a time. While day and night run,
+// the sun sinks a little through the first half of dusk, and the moon settles in
+// from a little high through the second (dawn the other way round). A time set by
+// hand shows a plain sun or moon, with nothing in between.
+function showSky(dayness) {
+  const day = dayness >= 0.5;
+  const sink = cycle ? 1 - smoothstep(0, 1, Math.abs(dayness - 0.5) * 2) : 0; // 0 settled .. 1 at the handover
+  const key = `${day}${sink.toFixed(3)}`;
+  if (key === skyShown) return;
+  skyShown = key;
+  const sun = $('time-face').querySelector('.sun').style;
+  const moon = $('time-face').querySelector('.moon').style;
+  sun.opacity = day ? 1 : 0;
+  sun.transform = `translateY(${day ? sink * 6 : 10}px)`;
+  moon.opacity = day ? 0 : 1;
+  moon.transform = `translateY(${day ? -10 : -sink * 6}px)`;
+}
+
+// Clicking the sun or moon runs day and night, or holds the time where it is.
+function setCycle(on) {
+  cycle = on;
+  $('time').classList.toggle('cycling', cycle);
+  $('time-face').title = cycle ? 'Hold the time here' : 'Run day and night';
+  $('time-face').setAttribute('aria-label', cycle ? 'Day and night: running' : 'Day and night: held');
+  skyShown = '';
+  // Running the day also plays the yard, if Space had paused it.
+  if (cycle && speed === 0) setSpeed(running);
+}
+$('time-face').addEventListener('click', () => setCycle(!cycle));
+
+// Dragging the time holds it where it is let go.
+timeInput.addEventListener('input', () => {
+  timeOfDay = Number(timeInput.value) / 1440;
+  if (cycle) setCycle(false);
+});
+
+// ---- start over
+
+// The bin, Delete, and reloading the page all start the yard over. A running day
+// starts again in the morning; a time held by hand stays where it was put.
+function startOver() {
   setHovered(null);
   sim.reset();
   effects.reset();
@@ -1352,7 +1490,15 @@ $('reset').addEventListener('click', () => {
   mailMound.reset();
   canGrime = 0;
   wetGrowth = 0;
-});
+  if (cycle) timeOfDay = START_OF_DAY;
+  toast('Started over');
+  nudge($('trash'), 'dumped');
+}
+$('trash').addEventListener('click', startOver);
+
+setSpeed(speed);
+setCycle(cycle);
+timeInput.value = Math.round(timeOfDay * 1440);
 
 // ---------------------------------------------------------------- loop
 
@@ -1427,9 +1573,13 @@ function advance(realDt) {
   updateBags(simDt, animDt);
   updateBuried(simDt);
 
-  const dayT = (START_OF_DAY + sim.time / DAY_SECONDS) % 1;
-  const dayness = world.update(cycle ? dayT : STEADY_LIGHT);
+  if (cycle) {
+    timeOfDay = (timeOfDay + simDt / DAY_SECONDS) % 1;
+    timeInput.value = Math.round(timeOfDay * 1440);
+  }
+  const dayness = world.update(timeOfDay);
   daylight = dayness;
+  showSky(dayness);
   lampClock += realDt;
   poles.update(dayness, lampClock);
   const wind = gustNow();
@@ -1512,6 +1662,11 @@ window.addEventListener('keydown', (ev) => {
   if (ev.key === ' ' && !(ev.target instanceof HTMLButtonElement)) {
     ev.preventDefault();
     setSpeed(speed === 0 ? running : 0);
+    toast(speed === 0 ? 'Paused' : `Playing at ${running}×`);
+  }
+  if (ev.key === 'Delete' || ev.key === 'Backspace') {
+    ev.preventDefault();
+    startOver();
   }
 });
 
