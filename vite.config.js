@@ -51,6 +51,64 @@ function layoutFile() {
   };
 }
 
+// Lets the ground tuner (/ground.html) read and save src/ground.json, the same way.
+const GROUND_FILE = fileURLToPath(new URL('./src/ground.json', import.meta.url));
+
+// The same numbers, each still a number, a colour, or three numbers.
+function checkGround(next, now) {
+  const kind = (v) => (Array.isArray(v) ? `${v.length} ${v.every(Number.isFinite)}` : typeof v === 'object' && v ? 'group' : typeof v);
+  const same = (a, b, at) => {
+    if (kind(a) !== kind(b)) throw new Error(`not right: ${at}`);
+    if (typeof a === 'number' && !Number.isFinite(a)) throw new Error(`not a number: ${at}`);
+    if (typeof a === 'string' && !/^#[0-9a-f]{6}$/.test(a)) throw new Error(`not a colour: ${at}`);
+    if (kind(b) !== 'group') return;
+    if (Object.keys(a).join() !== Object.keys(b).join()) throw new Error(`made by an older tuner: reload the page (${at})`);
+    for (const key of Object.keys(b)) same(a[key], b[key], `${at} ${key}`);
+  };
+  same(next, now, 'ground');
+  if (next.version !== now.version) throw new Error('made by another version: reload the page');
+}
+
+function groundFile() {
+  return {
+    name: 'ground-file',
+    apply: 'serve',
+    handleHotUpdate({ file, server, modules }) {
+      if (file !== GROUND_FILE) return undefined;
+      for (const module of modules) server.moduleGraph.invalidateModule(module);
+      server.ws.send({ type: 'custom', event: 'ground-saved' });
+      return [];
+    },
+    configureServer(server) {
+      server.middlewares.use('/__ground', async (req, res) => {
+        try {
+          const now = await readFile(GROUND_FILE, 'utf8');
+          if (req.method === 'GET') {
+            res.setHeader('Content-Type', 'application/json');
+            res.end(now);
+            return;
+          }
+          if (req.method !== 'POST') {
+            res.statusCode = 405;
+            res.end();
+            return;
+          }
+          let body = '';
+          for await (const chunk of req) body += chunk;
+          const next = JSON.parse(body);
+          checkGround(next, JSON.parse(now));
+          // One number to a line, and a colour's three on one.
+          await writeFile(GROUND_FILE, `${JSON.stringify(next, null, 2).replace(/\[[^\]]*\]/g, (list) => JSON.stringify(JSON.parse(list)).replaceAll(',', ', '))}\n`);
+          res.end('saved');
+        } catch (error) {
+          res.statusCode = 400;
+          res.end(String(error.message ?? error));
+        }
+      });
+    },
+  };
+}
+
 // The map took over from these two pages.
 function movedPages() {
   return {
@@ -185,5 +243,5 @@ function format(layout) {
 
 export default defineConfig({
   server: { port: 5183, strictPort: true },
-  plugins: [layoutFile(), movedPages(), shotFiles(), measuring()],
+  plugins: [layoutFile(), groundFile(), movedPages(), shotFiles(), measuring()],
 });

@@ -12,7 +12,7 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const flat = () => 0;
 
 // Height of whatever lies under `spot`: the floor, or an earlier item on it.
-function supportUnder(list, item, spot, floor) {
+export function supportUnder(list, item, spot, floor) {
   let top = floor(spot);
   for (const other of list) {
     if (other === item) break; // only things that landed first can be underneath
@@ -45,12 +45,13 @@ export function land(list, item, candidate, tries = 8, floor = flat) {
   return best;
 }
 
-// After something has gone, let whatever was lying on it drop.
+// After something has gone, let whatever was lying on it drop. Nothing is lifted: a
+// piece lower than its support is buried there, and stays so.
 export function settle(list, floor = flat) {
   for (const item of list) {
     if (!item.rest || item.sinking || item.pinned) continue; // pinned: wedged where it is
     const y = supportUnder(list, item, item.rest, floor) + item.groundY;
-    if (Math.abs(y - item.rest.y) < 1e-4) continue;
+    if (y > item.rest.y - 1e-4) continue;
     item.rest.y = y; // a flight still heading here follows, since it holds this same vector
     if (item.state === 'resting') {
       item.pushLeg({ to: item.rest, quat: item.obj.quaternion.clone(), dur: 0.25, ease: easeIn });

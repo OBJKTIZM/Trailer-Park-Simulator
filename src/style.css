@@ -115,3 +115,8 @@ button svg.line {
     min-width: 44px;
   }
 }
+
+/* In the ground tuner's yard there is no starting over: the tuner runs it again. */
+.tuning #reset {
+  display: none;
+}
