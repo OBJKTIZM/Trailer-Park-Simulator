@@ -1,19 +1,22 @@
 import { carryOnWith, rolls, SEED } from './seed.js'; // first: it has to be there before the pieces load
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createWorld, trailCentre } from './world.js';
+import { createWorld, trailCentre, trailHalf } from './world.js';
 import { createMailbox } from './mailbox.js';
 import { createTrashCan } from './trashcan.js';
 import { createEffects } from './effects.js';
 import { createPost } from './post.js';
 import { createFence, createPoles } from './scenery.js';
 import { createGrass } from './grass.js';
+import { createPlants } from './plants.js';
+import { THIN } from './props/plants/kit.js';
 import { createWaterMain } from './watermain.js';
 import { createMailPile } from './mailpile.js';
 import { createDebris } from './debris.js';
 import { dampLine } from './aging.js';
 import { createBagSites, createPackageSites, showing } from './piles.js';
-import { land, settle } from './loose.js';
+import { land, settle, supportUnder } from './loose.js';
+import { GROUND, TUNING } from './ground.js';
 import { WIND } from './terrain.js';
 import { makeMail } from './props/mail.js';
 import { makePackage } from './props/packages.js';
@@ -26,7 +29,7 @@ import { makeBag } from './props/bags.js';
 import { Sim } from './sim.js';
 import LAYOUT from './layout.json';
 import { BAG_ARC, BOX_CENTRE, BOX_LITTER, bagAllowed, CAMERA_REACH, deg, fenceOptions, GATE_WIDTH, LID_ANGLE, SPILL_ARC, spotOf, toYard, VIEW_Z, worldOptions, YARD_VIEW } from './layout.js';
-import { easeIn, easeOut, gauss, pick, rand, randomQuat, smoothstep, TAU } from './util.js';
+import { easeIn, easeOut, gauss, pick, rand, randomQuat, smoothstep, TAU, oneShadowDraw, SHADOW_ONLY } from './util.js';
 
 // ---------------------------------------------------------------- tuning
 
@@ -99,10 +102,7 @@ const SOFT_ENOUGH = { packages: 0.45, mail: 0.6 }; // leak level at which each p
 
 const TOPPLE_HEIGHT = 1.5; // box piles taller than this are unsteady...
 const TOPPLE_PER_SECOND = 1 / 45; // ...and this is the chance, each second, that one goes over
-const GREEN_SECONDS = 170; // of full leak, for grass round the puddles to finish coming up
 
-const DEBRIS_COUNT = 320; // caps, scraps and cigarette ends that build up between the piles
-const DEBRIS_SECONDS = 260; // simulated seconds for all of it to arrive
 const DAMP_CLIMB = 0.16; // how far above the water the wet eventually creeps up cardboard (m)
 const STRAY_CHANCE = 0.22; // share of overflowing mail that ends up loose on the ground instead of on the heap
 const FENCE_LITTER_EVERY = 2.6; // seconds between pieces of litter fetching up against the fence, in a gust
@@ -118,7 +118,10 @@ const BURIED_MAX = 34; // half-buried bits of rubbish around the bag heap
 
 carryOnWith('the yard');
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+// No smoothing on the canvas itself: the scene is drawn with four samples a pixel into the
+// finishing passes' own target (post.js), and only their last picture reaches the canvas.
+// With the passes off (the P key, the tuner's data views) edges are a little rough.
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 // One and a half device pixels per pixel is the limit: past that the cost climbs
 // steeply for a difference the smoothing, focus and grain hide anyway.
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -160,7 +163,7 @@ const verge = [];
 for (let z = -4.6; z < 4.6; z += 0.4) {
   for (const side of [-1, 1]) {
     if (Math.random() < 0.5) continue;
-    verge.push({ x: trailCentre(z) + side * rand(0.55, 0.85), z: z + rand(-0.15, 0.15), inner: 0, outer: 0.08, tufts: 1 });
+    verge.push({ x: trailCentre(z) + side * rand(0.55, 0.85) * (trailHalf(z) / GROUND.path.width), z: z + rand(-0.15, 0.15), inner: 0, outer: 0.08, tufts: 1 });
   }
 }
 // ...and along the foot of the fence, where nothing disturbs it.
@@ -168,18 +171,31 @@ for (let x = Math.max(-6.6, LAYOUT.lot.left); x < Math.min(5.7, LAYOUT.lot.right
   if (Math.abs(x - GATE_X) < GATE_WIDTH / 2 + 0.25 || Math.random() < 0.4) continue;
   verge.push({ x: x + rand(-0.1, 0.1), z: FENCE_Z + rand(-0.14, 0.14), inner: 0, outer: 0.07, tufts: 1 });
 }
-const grass = createGrass([
+const oldGrass = [
   { x: mailbox.group.position.x, z: mailbox.group.position.z - 0.05, inner: 0.07, outer: 0.45, tufts: 30 },
   { x: can.group.position.x, z: can.group.position.z, inner: 0.43, outer: 0.68, tufts: 34, arc: [deg(60), deg(250)] },
   { x: waterMain.pad.x, z: waterMain.pad.z, inner: waterMain.pad.radius * 0.85, outer: waterMain.pad.radius + 0.28, tufts: 30 },
   ...verge,
-  // These start bare and come up as the ground stays wet: round the pool by the
-  // pad, through the box pile, and round the mail.
-  { x: waterMain.landing.x, z: waterMain.landing.z, inner: 0.4, outer: 0.95, tufts: 30, sprout: [0.05, 0.6] },
-  { x: boxCentre.x, z: boxCentre.z, inner: 0.25, outer: 1.75, tufts: 70, sprout: [0.2, 1] },
-  { x: mailbox.group.position.x + 0.15, z: mailbox.group.position.z + 0.5, inner: 0.3, outer: 0.8, tufts: 18, sprout: [0.4, 1] },
-]);
-scene.add(fence.group, poles.group, grass.mesh, waterMain.group);
+];
+// The grass and the plants have random numbers of their own, so they never move
+// anything else in the yard.
+const grass = rolls('the grass', () => createGrass(oldGrass), true);
+// The grasses, each where its kind would grow (see plants.js).
+const plants = rolls(
+  'the plants',
+  () =>
+    createPlants({
+      terrain,
+      rings: oldGrass.slice(0, 3).map((ring) => ({ ...ring, count: ring.tufts })),
+      paths: verge.map((ring) => ({ ...ring, count: ring.tufts })),
+      blocked: (x, z) =>
+        Math.hypot(x - can.group.position.x, z - can.group.position.z) < can.rimRadius + 0.05 ||
+        Math.hypot(x - waterMain.pad.x, z - waterMain.pad.z) < waterMain.pad.radius ||
+        Math.hypot(x - mailbox.group.position.x, z - mailbox.group.position.z) < 0.12,
+    }),
+  true,
+);
+scene.add(fence.group, poles.group, grass.mesh, plants.group, waterMain.group);
 
 scene.updateMatrixWorld(true);
 
@@ -242,8 +258,9 @@ canvas.addEventListener('wheel', () => (autoFramed = false), { passive: true });
 // ---------------------------------------------------------------- simulation
 
 const sim = new Sim(scene);
+let leakShut = false; // the ground tuner can shut it off
 // How bad the leak is: 0 dry .. 1 pouring.
-const leakLevel = () => THREE.MathUtils.clamp((sim.time - LEAK_STARTS) / LEAK_SECONDS, 0, 1);
+const leakLevel = () => (leakShut ? 0 : THREE.MathUtils.clamp((sim.time - LEAK_STARTS) / LEAK_SECONDS, 0, 1));
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
@@ -287,6 +304,30 @@ function moundTilt(spot, out) {
 
 // The surface something loose would lie on at a spot: the ground, or standing water.
 const surfaceAt = (x, z) => Math.max(terrain.heightAt(x, z), waterNow ?? -1);
+// What loose trash lies on: the sand as it is now. Trash does not float.
+const sandFloor = (spot) => terrain.heightAt(spot.x, spot.z);
+
+// Loose trash goes with the sand. Where the ground drops away under a piece, it drops
+// too, and whatever lies on it follows. Where sand banks up round it, it stays put and
+// is buried; once buried nearly to the top, the sand takes it.
+function followSand() {
+  const taken = GROUND.sinking.litterTaken;
+  for (const item of trash.ground) {
+    if (item.state !== 'resting' || item.sinking || item.pinned || item.buried || !item.rest) continue;
+    const ground = sandFloor(item.rest);
+    const bottom = item.rest.y - item.groundY;
+    if (bottom > ground + 0.002) {
+      const y = supportUnder(trash.ground, item, item.rest, sandFloor) + item.groundY;
+      if (y < item.rest.y - 0.0005) {
+        item.rest.y = y;
+        item.obj.position.y = y;
+      }
+    } else if (ground - bottom > taken * 2 * item.groundY) {
+      item.sinking = true;
+      item.y0 = item.obj.position.y;
+    }
+  }
+}
 
 function straySpot() {
   const c = can.group.position;
@@ -421,6 +462,7 @@ const mail = sim.addSource({
       // It catches the air and flutters off to lie somewhere on its own.
       item.stray = true;
       item.rest = loose;
+      leaveDebris(loose.x, loose.z, 0.2, GROUND.debris.fromStray, true);
       restStray(item);
       const flat = yaw(rand(0, TAU));
       if (Math.random() < 0.4) flat.multiply(tilt(X, Math.PI));
@@ -536,7 +578,7 @@ function skyDrop(name, make, spot, turn, firstAfter, { interval = APPLIANCE_EVER
         grow: true,
         onDone: () => {
           effects.puff(item.home, item.footprint * 2.8);
-          terrain.scar(item.home.x, item.home.z, item.footprint * 1.25, 0.035, 160); // the dent it lands in
+          terrain.scar(item.home.x, item.home.z, item.footprint * GROUND.sinking.landingWidth, GROUND.sinking.landing, GROUND.recovery.landingSeconds); // the dent it lands in
         },
       });
       item.pushLeg({ to: bounce, quat: item.homeQuat, dur: 0.1, ease: easeOut });
@@ -653,7 +695,7 @@ const trash = sim.addSource({
   ...SINK.trash,
   ...AGE.trash,
   onRemove(item) {
-    if (item.where === 'ground') settle(this.ground);
+    if (item.where === 'ground') settle(this.ground, sandFloor);
   },
 
   // Items land in layers, each spread evenly over the surface. Lower layers end up
@@ -690,11 +732,18 @@ const trash = sim.addSource({
   spill(item, n) {
     this.launch(item);
     const spread = 0.2 + 0.04 * Math.sqrt(n);
-    const rest = land(this.ground, item, () => {
-      const a = rand(SPILL_ARC[0], SPILL_ARC[1]);
-      const r = can.rimRadius + 0.14 + Math.abs(gauss()) * spread;
-      return local(can.group, Math.cos(a) * r, 0, Math.sin(a) * r);
-    });
+    const rest = land(
+      this.ground,
+      item,
+      () => {
+        const a = rand(SPILL_ARC[0], SPILL_ARC[1]);
+        const r = can.rimRadius + 0.14 + Math.abs(gauss()) * spread;
+        return local(can.group, Math.cos(a) * r, 0, Math.sin(a) * r);
+      },
+      8,
+      sandFloor,
+    );
+    leaveDebris(rest.x, rest.z, 0.3, GROUND.debris.fromSpill);
     // It leaves the can on the side it is going to land on.
     const a = Math.atan2(rest.z - can.group.position.z, rest.x - can.group.position.x);
     const above = local(can.group, rand(-0.08, 0.08), 1.2, rand(-0.08, 0.08));
@@ -772,6 +821,7 @@ function topple(stack) {
   const across = new THREE.Vector3(dir.z, 0, -dir.x);
   const foot = stack[0].home;
   const fallen = packages.inside.filter((box) => box.fallen);
+  leaveDebris(foot.x + dir.x * 0.6, foot.z + dir.z * 0.6, 0.7, GROUND.debris.fromTopple, true);
 
   falling.forEach((box, k) => {
     const from = box.obj.position.y;
@@ -849,6 +899,7 @@ function splitBag(bag) {
   bag.outward = Math.atan2(bag.home.z - c.z, bag.home.x - c.x) + rand(-0.5, 0.5);
   tear.rotation.y = -bag.outward - bag.jitter[2] * TAU;
   tear.visible = true;
+  leaveDebris(bag.home.x + Math.cos(bag.outward) * 0.4, bag.home.z + Math.sin(bag.outward) * 0.4, 0.5, GROUND.debris.fromSplit);
 }
 
 function spillFromBag(bag) {
@@ -866,10 +917,12 @@ function spillFromBag(bag) {
         }
       },
       5,
+      sandFloor,
     );
     item.obj.position.set(p.x + Math.cos(bag.outward) * 0.26, 0.14, p.z + Math.sin(bag.outward) * 0.26);
     randomQuat(item.obj.quaternion);
     item.pushLeg({ to: rest, quat: groundQuat(item), dur: 0.55, arc: 0.12, spin: 1, grow: true });
+    leaveDebris(rest.x, rest.z, 0.25, GROUND.debris.fromBag);
   });
 }
 
@@ -988,7 +1041,7 @@ function updateSkitter(simDt, gust) {
       return spot;
     },
     3,
-    list === mail.ground && !item.stray ? moundFloor : undefined,
+    list === mail.ground && !item.stray ? moundFloor : list === trash.ground ? sandFloor : undefined,
   );
   const onMound = list === mail.ground && !item.stray;
   let quat;
@@ -1003,35 +1056,16 @@ function updateSkitter(simDt, gust) {
     quat = groundQuat(item);
   }
   item.pushLeg({ to: rest, quat, dur: rand(0.6, 1.0), arc: rand(0.04, 0.16), spin: 1 });
+  leaveDebris(from.x, from.z, 0.3, GROUND.debris.fromBlown);
   // Loose trash it was lying under or on sorts itself out; mail just lies on the mound.
-  if (!onMound) settle(list);
+  if (!onMound) settle(list, list === trash.ground ? sandFloor : undefined);
 }
 
-// --- The small stuff. It gathers where the big stuff is: in front of the can, round
-// the bag heap, by the boxes and the mail, and along the trail.
-
-const debrisZones = [
-  { x: can.group.position.x - 0.3, z: can.group.position.z + 1.3, r: 1.1, weight: 3 },
-  { x: can.group.position.x + 1.5, z: can.group.position.z + 1.3, r: 1.0, weight: 2 },
-  { ...toYard(LAYOUT.boxes, ...BOX_LITTER), r: 1.2, weight: 3 },
-  { x: mailPile.x, z: mailPile.z + 0.6, r: 0.9, weight: 2 },
-  { x: GATE_X, z: 1.5, r: 1.8, weight: 2 },
-  { x: -0.5, z: FENCE_Z + 0.5, r: 1.6, weight: 1 },
-];
-const debrisPick = debrisZones.flatMap((zone) => Array(zone.weight).fill(zone));
-const debris = createDebris({
-  count: DEBRIS_COUNT,
-  spot() {
-    const zone = pick(debrisPick);
-    const x = zone.x + gauss() * zone.r * 0.6;
-    const z = zone.z + gauss() * zone.r * 0.6;
-    const c = can.group.position;
-    // Not under the can, behind the fence, or on the water main's pad.
-    if (z < FENCE_Z + 0.15 || Math.hypot(x - c.x, z - c.z) < 0.6) return null;
-    if (Math.hypot(x - waterMain.pad.x, z - waterMain.pad.z) < waterMain.pad.radius) return null;
-    return { x, z };
-  },
-});
+// --- The small stuff: caps, scraps and cigarette ends, left by what happens and gone
+// again in time (see debris.js). It has random numbers of its own, so leaving it never
+// moves anything else in the yard.
+const debris = rolls('the debris', () => createDebris({ terrain }), true);
+const leaveDebris = (x, z, radius, count, paperOnly) => rolls('debris', () => debris.scatter(x, z, radius, count, paperOnly));
 scene.add(debris.group);
 
 // A channel worn by running water from one point toward another, as far as `reach`
@@ -1043,7 +1077,7 @@ function wearChannel(from, to, reach, depth) {
   for (let i = 1; i <= steps * reach; i++) {
     const t = i / steps;
     const wander = Math.sin(t * 7.5) * 0.13 * Math.sin(t * Math.PI); // it does not run straight
-    terrain.hollow(from.x + along.x * t + side.x * wander, from.z + along.y * t + side.y * wander, 0.11, depth * (1 - 0.45 * t));
+    terrain.hollow(from.x + along.x * t + side.x * wander, from.z + along.y * t + side.y * wander, GROUND.wetness.channelWidth, depth * (1 - 0.45 * t));
   }
 }
 
@@ -1112,15 +1146,16 @@ const mailboxPost = local(mailbox.group, 0, 0, -0.05);
 // Footprint radius of whatever is sitting on the sand.
 const footprint = (item) => (item.size ? 0.42 * Math.hypot(item.size.w, item.size.d) : 0);
 // Sand banks up higher the longer something has been there.
-const banked = (item, full) => full * (0.35 + 0.65 * item.age);
+const banked = (item, full) => full * (GROUND.levels.fresh + (1 - GROUND.levels.fresh) * item.age);
 
 // Tell the terrain what is resting on it, going under, or leaking into it. It works
 // out the rest: drifts creep up against things, hollows form and fill in.
 function shapeSand(dt) {
+  const { levels, sinking, wetness } = GROUND;
   terrain.begin();
-  terrain.mound(mailboxPost.x, mailboxPost.z, 0.07, 0.07, 0.16);
-  terrain.mound(can.group.position.x, can.group.position.z, 0.36, 0.1, 0.22);
-  terrain.mound(poles.base.x, poles.base.z, 0.14, 0.08, 0.2);
+  terrain.mound(mailboxPost.x, mailboxPost.z, 0.07, levels.mailboxPost, levels.mailboxPostSpread);
+  terrain.mound(can.group.position.x, can.group.position.z, 0.36, levels.can, levels.canSpread);
+  terrain.mound(poles.base.x, poles.base.z, 0.14, levels.pole, levels.poleSpread);
 
   // The leak: a basin scoured out under the tap, and waterlogged ground spreading
   // from it - under the box pile first, then across to the mail.
@@ -1128,17 +1163,17 @@ function shapeSand(dt) {
   if (leak > 0) {
     const at = waterMain.landing;
     const flood = (x, z, radius) => radius > 0.05 && terrain.flood(x, z, radius);
-    terrain.hollow(at.x, at.z, 0.5, 0.13 * leak);
-    flood(at.x, at.z, 0.35 + 0.75 * leak);
-    flood(boxCentre.x, boxCentre.z, 1.8 * smoothstep(0.1, 0.7, leak));
-    flood((at.x + mailPile.x) / 2, (at.z + mailPile.z) / 2, 0.6 * smoothstep(0.25, 0.7, leak));
+    terrain.hollow(at.x, at.z, wetness.basinWidth, wetness.basin * leak);
+    flood(at.x, at.z, wetness.landingReach + wetness.landingGrow * leak);
+    flood(boxCentre.x, boxCentre.z, wetness.boxReach * smoothstep(0.1, 0.7, leak));
+    flood((at.x + mailPile.x) / 2, (at.z + mailPile.z) / 2, wetness.betweenReach * smoothstep(0.25, 0.7, leak));
     // Rivulets: the water cuts its own way from the basin to the boxes, and later the mail.
-    wearChannel(at, boxCentre, smoothstep(0.12, 0.7, leak), 0.04);
-    wearChannel(at, mailPile, smoothstep(0.4, 0.95, leak), 0.035);
-    flood(mailPile.x, mailPile.z, 1.1 * smoothstep(0.3, 0.75, leak));
+    wearChannel(at, boxCentre, smoothstep(0.12, 0.7, leak), wetness.boxChannel);
+    wearChannel(at, mailPile, smoothstep(0.4, 0.95, leak), wetness.mailChannel);
+    flood(mailPile.x, mailPile.z, wetness.mailReach * smoothstep(0.3, 0.75, leak));
   }
   for (const post of fence.posts) {
-    if (Math.abs(post.x) < 6.5) terrain.mound(post.x, post.z, 0.04, 0.05, 0.14);
+    if (Math.abs(post.x) < 6.5) terrain.mound(post.x, post.z, 0.04, levels.fencePost, levels.fencePostSpread);
   }
 
   // Boxes. Once the leak reaches them every pile stands in its own puddle: a hollow
@@ -1155,60 +1190,71 @@ function shapeSand(dt) {
     const r = footprint(box);
     // Only a box on the ground matters here, not the ones stacked on it.
     if (box.state !== 'resting' || p.y - box.groundY + box.sunk + boxWade() > 0.04) return;
-    const dug = 0.1 * puddle + (box.sinking ? (0.05 * box.sunk) / box.sinkDepth : 0);
-    if (dug > 0.004) terrain.hollow(p.x, p.z, r * 1.5, dug);
-    if (!box.sinking && puddle < 0.5) terrain.mound(p.x, p.z, r, banked(box, Math.min(0.14, 0.4 * box.size.h)) * (1 - puddle * 2), 0.22);
+    const dug = 0.1 * puddle + (box.sinking ? (sinking.box * box.sunk) / box.sinkDepth : 0);
+    if (dug > 0.004) terrain.hollow(p.x, p.z, r * sinking.boxWidth, dug);
+    terrain.lie(p.x, p.z, r * 0.8);
+    if (!box.sinking && puddle < 0.5) terrain.mound(p.x, p.z, r, banked(box, Math.min(levels.box, 0.4 * box.size.h)) * (1 - puddle * 2), levels.boxSpread);
   });
   updateTopples(dt);
   for (const item of appliances.flatMap((source) => source.inside)) {
-    if (item.state === 'resting') terrain.mound(item.home.x, item.home.z, item.footprint, banked(item, 0.12), 0.28);
+    if (item.state !== 'resting') continue;
+    terrain.mound(item.home.x, item.home.z, item.footprint, banked(item, levels.crate), levels.crateSpread);
+    terrain.lie(item.home.x, item.home.z, item.footprint);
   }
   // Junk is lower and heavier: the sand banks up round it and it beds in.
   for (const source of junk) {
     for (const item of source.inside) {
-      if (item.state === 'resting') terrain.mound(item.home.x, item.home.z, item.footprint * source.bankShare, banked(item, source.bankHeight), 0.26);
+      if (item.state !== 'resting') continue;
+      terrain.mound(item.home.x, item.home.z, item.footprint * source.bankShare, banked(item, source.bankHeight * levels.junk), levels.junkSpread);
+      terrain.lie(item.home.x, item.home.z, item.footprint * source.bankShare);
     }
   }
   for (const bag of bags.inside) {
     const p = bag.obj.position;
     if (bag.state !== 'resting' || bag.site.level) continue;
+    terrain.lie(p.x, p.z, 0.3);
     if (bag.sinking) {
       // Wider than the bag, so the sludge that fills it shows all round as it goes down.
-      terrain.hollow(p.x, p.z, 0.4, (0.11 * bag.sunk) / bag.sinkDepth);
+      terrain.hollow(p.x, p.z, sinking.bagWidth, (sinking.bag * bag.sunk) / bag.sinkDepth);
       continue;
     }
-    terrain.mound(p.x, p.z, 0.27, banked(bag, 0.14), 0.24);
+    terrain.mound(p.x, p.z, 0.27, banked(bag, levels.bag), levels.bagSpread);
     // Every bag on the ground leaks; the stain spreads outward from the heap.
     // A split one leaks far more.
-    terrain.soak(p.x + (p.x - can.group.position.x) * 0.22, p.z + (p.z - can.group.position.z) * 0.22, bag.split ? 1.0 : 0.72);
+    terrain.soak(p.x + (p.x - can.group.position.x) * 0.22, p.z + (p.z - can.group.position.z) * 0.22, bag.split ? wetness.splitLeak : wetness.bagLeak);
   }
   if (trash.inside.length > TRASH_CAPACITY * 0.6) {
-    terrain.soak(can.group.position.x - 0.15, can.group.position.z + 0.55, 0.7);
+    terrain.soak(can.group.position.x - 0.15, can.group.position.z + 0.55, wetness.canLeak);
   }
   // Loose things get slowly buried where they lie.
-  if (mail.ground.length > 3) terrain.mound(mailPile.x, mailPile.z, mailMound.radius, 0.05, 0.12);
+  if (mail.ground.length > 3) terrain.mound(mailPile.x, mailPile.z, mailMound.radius, levels.mail, levels.mailSpread);
+  if (mailMound.mesh.visible) terrain.lie(mailPile.x, mailPile.z, mailMound.radius * 0.8);
+  for (const item of mail.ground) if (item.state === 'resting' && item.stray) terrain.lie(item.obj.position.x, item.obj.position.z, 0.08, 0.5);
   for (const item of trash.ground) {
     if (item.state !== 'resting') continue;
     const p = item.obj.position;
-    if (item.sinking) terrain.hollow(p.x, p.z, 0.12, (0.03 * item.sunk) / item.sinkDepth);
-    else terrain.mound(p.x, p.z, 0.06, Math.min(0.035, item.groundY * (0.3 + 0.7 * item.age)), 0.07);
+    terrain.lie(p.x, p.z, Math.max(0.05, item.footR * 0.7), 0.5);
+    if (item.sinking) terrain.hollow(p.x, p.z, sinking.litterWidth, (sinking.litter * item.sunk) / item.sinkDepth);
+    else terrain.mound(p.x, p.z, 0.06, Math.min(levels.litter, item.groundY * (0.3 + 0.7 * item.age)), levels.litterSpread);
   }
+  debris.strew();
   terrain.end(dt);
+  followSand();
+  plants.update(dt);
 
-  // The small debris turns up bit by bit, and stays lying on whatever the ground does.
-  debris.update(sim.time / DEBRIS_SECONDS, surfaceAt);
+  // The small debris wears away, and lies on whatever the ground does.
+  debris.update(dt, surfaceAt);
 
-  // Grass comes up round the puddles for as long as the leak keeps them wet.
-  wetGrowth = Math.min(1, wetGrowth + (dt * leak) / GREEN_SECONDS);
-  grass.setGrowth(wetGrowth);
 }
 
 // Where something went under, a hollow stays for a while.
 sim.onSwallowed = (item) => {
   const p = item.obj.position;
-  if (item.source === bags) terrain.scar(p.x, p.z, 0.38, 0.1, 130);
-  else if (item.source === packages) terrain.scar(p.x, p.z, footprint(item) * 1.3, 0.09, 130);
-  else terrain.scar(p.x, p.z, item.source === mail ? 0.13 : 0.12, item.source === mail ? 0.025 : 0.03, 80);
+  const { sinking, recovery } = GROUND;
+  if (item.source === bags) terrain.scar(p.x, p.z, sinking.bagScarWidth, sinking.bagScar, recovery.bagScarSeconds);
+  else if (item.source === packages) terrain.scar(p.x, p.z, footprint(item) * sinking.boxScarWidth, sinking.boxScar, recovery.boxScarSeconds);
+  else if (item.source === mail) terrain.scar(p.x, p.z, sinking.mailScarWidth, sinking.mailScar, recovery.litterScarSeconds);
+  else terrain.scar(p.x, p.z, sinking.litterScarWidth, sinking.litterScar, recovery.litterScarSeconds);
 };
 
 // ---------------------------------------------------------------- picking things up
@@ -1483,13 +1529,16 @@ timeInput.addEventListener('input', () => {
 // The bin, Delete, and reloading the page all start the yard over. A running day
 // starts again in the morning; a time held by hand stays where it was put.
 function startOver() {
+  if (TUNING) return; // in the ground tuner's yard the tuner runs it again instead
   setHovered(null);
   sim.reset();
   effects.reset();
   terrain.reset();
   mailMound.reset();
   canGrime = 0;
-  wetGrowth = 0;
+  plants.reset();
+  debris.reset();
+  freshShadows();
   if (cycle) timeOfDay = START_OF_DAY;
   toast('Started over');
   nudge($('trash'), 'dumped');
@@ -1509,7 +1558,6 @@ let waterNow = null; // height of standing water, when there is any
 let dampRise = 0; // how far above it the wet has crept up the cardboard
 let slowClock = 0; // runs with the simulation; drives the sludge
 let daylight = 1; // 0 night .. 1 day, as of the last step
-let wetGrowth = 0; // 0 bare .. 1 the wet ground is fully grassed over
 let sandClock = 0; // wall-clock time since the sand was last reshaped
 let sandDue = 0; // simulated time it has to catch up on
 
@@ -1544,10 +1592,11 @@ function advance(realDt) {
   const drip = waterMain.landing;
   waterMain.update(leak, animDt, surfaceAt(drip.x, drip.z));
   world.setDrip(drip.x, drip.z, smoothstep(0.02, 0.6, leak));
-  // Water stands wherever the soaked ground has dropped below this height. Even
-  // at its worst that is 4.5 cm under level ground, so it only fills hollows.
-  waterNow = leak > 0.02 ? -0.075 + 0.03 * leak : null;
+  // Water stands wherever the soaked ground has dropped below this height. It is
+  // kept under level ground, so that it only fills hollows.
+  waterNow = leak > 0.02 ? GROUND.wetness.waterLow + GROUND.wetness.waterRise * leak : null;
   world.setWater(waterNow);
+  terrain.setWater(waterNow);
   // Cardboard standing in it soaks the water up, higher and higher; paper lying in it is simply wet.
   dampRise = waterNow === null ? 0 : Math.min(DAMP_CLIMB, dampRise + (simDt * boxPuddle() * DAMP_CLIMB) / 90);
   dampLine.cardboard.value = waterNow === null ? -100 : waterNow + dampRise;
@@ -1584,6 +1633,8 @@ function advance(realDt) {
   poles.update(dayness, lampClock);
   const wind = gustNow();
   grass.update(lampClock, wind);
+  plants.animate(lampClock, wind);
+  THIN.uThinScreen.value = renderer.domElement.height; // grass is kept a pixel wide, in these pixels
   fence.update(lampClock, wind, dayness);
   // Loose ends of tape on the boxes lift and flap.
   for (const box of packages.inside) {
@@ -1610,8 +1661,25 @@ function advance(realDt) {
   });
 }
 
+// Shadows. Things with several materials cast theirs through a one-draw copy that only
+// the lights' shadow cameras see (oneShadowDraw, util.js); the same for the rest of the
+// scene here. And they are redrawn every other frame: nothing moves far enough in a
+// 60th of a second to tell. After a jump (skipping ahead, starting over, the tuner) they
+// are redrawn at once, so a still picture never shows an old one. Performance report,
+// items 2 and 8.
+rolls('shadow copies', () => oneShadowDraw(scene));
+scene.traverse((o) => {
+  if (o.isLight && o.castShadow) o.shadow.camera.layers.enable(SHADOW_ONLY);
+});
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+let shadowTurn = false;
+const freshShadows = () => (renderer.shadowMap.needsUpdate = true);
+
 // Put one frame on screen, through the finishing passes (see post.js).
 function draw(dt = 1 / 60) {
+  shadowTurn = !shadowTurn;
+  if (shadowTurn) renderer.shadowMap.needsUpdate = true;
   post.render(dt, controls.target, daylight);
 }
 
@@ -1627,6 +1695,7 @@ function skipAhead(days) {
   for (let i = 0; i < steps; i++) step(realDt);
   speed = before;
   effects.reset(); // no puffs of sand hanging in the air from the last few steps
+  freshShadows();
 }
 const skipStarted = performance.now();
 const skipDays = Number(new URLSearchParams(location.search).get('skip'));
@@ -1686,10 +1755,17 @@ if (import.meta.env.DEV) {
   };
   window.entropy = { fence, junk, sim, mail, packages, appliances, trash, bags, step, draw, benchmark, post, gustNow, renderer, camera, scene, controls };
   // What the measuring page (/measure.html) looks at as well.
+  // What the ground tuner (/ground.html) works it by. Its yard waits to be played.
+  if (TUNING) {
+    setSpeed(0);
+    document.body.classList.add('tuning');
+    window.entropy.tuning = { ...world.tune, set: (numbers) => (world.tune.set(numbers), plants.update(0), freshShadows()), freshShadows, plants, thin: THIN, skipAhead, shutLeak: (shut) => (leakShut = shut), hideable: [sim.group, mailMound.mesh, debris.group], leaveFrame: () => (autoFramed = false) };
+  }
   Object.assign(window.entropy, { terrain, ground: world.ground, effects, poles, grass, waterMain, mailbox, can, mailMound, debris, skipped: performance.now() - skipStarted });
 }
 
 // While developing, a switcher in the corner moves between the yard, the map
 // and the library. Those two are dev-only pages, so builds leave it out.
 import.meta.hot?.on('layout-saved', () => location.reload()); // saved by the map
-if (import.meta.env.DEV) import('./tools.js').then(({ mountSwitcher }) => mountSwitcher('yard'));
+if (!TUNING) import.meta.hot?.on('ground-saved', () => location.reload()); // saved by the ground tuner
+if (import.meta.env.DEV && !TUNING) import('./tools.js').then(({ mountSwitcher }) => mountSwitcher('yard'));

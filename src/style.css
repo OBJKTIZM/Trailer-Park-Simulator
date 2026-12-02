@@ -496,3 +496,8 @@ body {
     width: 140px;
   }
 }
+
+/* In the ground tuner's yard there is no starting over: the tuner runs it again. */
+.tuning #trash {
+  display: none;
+}

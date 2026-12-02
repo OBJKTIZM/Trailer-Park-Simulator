@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ageable } from './aging.js';
 import { rolls } from './seed.js';
-import { easeOut, rand } from './util.js';
+import { easeOut, rand, oneShadowDraw } from './util.js';
 
 const SAFETY_LIMIT = 3000; // only a guard against runaway; sinking keeps numbers far below this
 const PICKUP_SECONDS = 0.35;
@@ -201,6 +201,7 @@ export class Sim {
 
     item.scale = 0;
     item.obj.scale.setScalar(0.0001);
+    rolls('shadow copies', () => oneShadowDraw(item.obj)); // three names what it makes with random numbers
     this.group.add(item.obj);
     this.items.push(item);
 
@@ -244,6 +245,7 @@ export class Sim {
     item.where = 'ground';
     item.scale = shown ? 1 : 0;
     item.obj.scale.setScalar(shown ? 1 : 0.0001);
+    rolls('shadow copies', () => oneShadowDraw(item.obj)); // three names what it makes with random numbers
     this.group.add(item.obj);
     this.items.push(item);
     s.ground.push(item);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GROUND } from './ground.js';
 import { createWorld } from './world.js';
 import { createMailbox } from './mailbox.js';
 import { createTrashCan } from './trashcan.js';
@@ -46,7 +47,9 @@ const EYE = 1.62; // how high a person's eyes are
 const SPILL_REACH = 1.0; // beyond the rim, in the can's own units (main.js: spill)
 const STRAY_REACH = 1.7; // how far past the mound stray mail lands (main.js: straySpot)
 const BAG_CLAIMS = 36; // bags in a heap that has been through a few rounds of sinking
-const PUDDLES = { landing: 1.1, boxes: 1.8, between: 0.6, mail: 1.1 }; // fullest flood radii (main.js: shapeSand)
+// The fullest the puddles get (main.js: shapeSand).
+const { landingReach, landingGrow, boxReach, betweenReach, mailReach } = GROUND.wetness;
+const PUDDLES = { landing: landingReach + landingGrow, boxes: boxReach, between: betweenReach, mail: mailReach };
 
 // What each camera can see besides the scene itself.
 const LAYER = { plan: 1, marks: 2, standIns: 3 };

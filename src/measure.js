@@ -150,22 +150,22 @@ function timeSteps({ yard }, steps = 240) {
   };
   watch(yard.sim, 'update', 'things moving');
   watch(yard.terrain, 'end', 'sand grid, with its normals');
-  watch(yard.terrain.mesh.geometry, 'computeVertexNormals', 'sand normals alone');
   watch(yard.debris, 'update', 'debris');
   watch(yard.effects, 'update', 'effects');
   watch(yard.grass, 'update', 'grass');
   watch(yard.fence, 'update', 'fence');
-  // Reshaping the sand: from terrain.begin() to grass.setGrowth(), all of it.
+  // Reshaping the sand: from terrain.begin() to debris.update(), the last thing it does,
+  // all of it (the trash following the sand and the plants included).
   let from = 0;
   const { begin } = yard.terrain;
-  const { setGrowth } = yard.grass;
+  const { update: lastStep } = yard.debris;
   const reshapes = [];
   yard.terrain.begin = function (...args) {
     from = performance.now();
     return begin.apply(this, args);
   };
-  yard.grass.setGrowth = function (...args) {
-    const out = setGrowth.apply(this, args);
+  yard.debris.update = function (...args) {
+    const out = lastStep.apply(this, args);
     reshapes.push(performance.now() - from);
     return out;
   };
@@ -175,9 +175,10 @@ function timeSteps({ yard }, steps = 240) {
     yard.step(PLAYED);
     times.push(performance.now() - t);
   }
-  for (const fn of undo) fn();
+  // Put back what was put in last first: this wraps the watched debris.update.
   yard.terrain.begin = begin;
-  yard.grass.setGrowth = setGrowth;
+  yard.debris.update = lastStep;
+  for (const fn of undo) fn();
   return {
     step: mean(times),
     usualStep: quiet(times),
@@ -331,6 +332,8 @@ async function measureAge(seed, days) {
   for (const [name, on] of [['on', true], ['off', false]]) {
     yard.post.enabled = on;
     timeDraws(run, 8);
+    // Shadows are redrawn every other frame: count one that redraws them.
+    yard.renderer.shadowMap.needsUpdate = true;
     counts[name] = tally.count(gl, () => yard.draw(PLAYED));
     log(`${days} days in: timing, passes ${name}`);
     await rest(20);

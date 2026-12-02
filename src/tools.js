@@ -1,5 +1,5 @@
-// The dev tools share one server: the yard, the map and the library. Together
-// they are the main app.
+// The dev tools share one server: the yard, the map, the library and the ground
+// tuner. Together they are the main app.
 // A small switcher in the top left corner of each moves between them, keeping one tab per
 // tool so switching never reloads one (and never loses unsaved map changes).
 // With Follow on, picking a piece in the map or the library picks it in the other.
@@ -8,6 +8,7 @@ const TOOLS = {
   yard: { label: 'Yard', path: '/', paths: ['/', '/index.html'], target: 'entropy-yard' },
   map: { label: 'Map', path: '/map.html', paths: ['/map.html'], target: 'entropy-map' },
   library: { label: 'Library', path: '/library.html', paths: ['/library.html'], target: 'entropy-library' },
+  ground: { label: 'Ground', path: '/ground.html', paths: ['/ground.html'], target: 'entropy-ground' },
 };
 
 // ---------------------------------------------------------------- switching
@@ -78,7 +79,7 @@ const STYLE = `
 @media (max-width: 640px) { .tools .word { display: none; } }
 `;
 
-// current: 'yard' | 'map' | 'library'. Follow is beside it where there are pieces to
+// current: 'yard' | 'map' | 'library' | 'ground'. Follow is beside it where there are pieces to
 // pick.
 export function mountSwitcher(current, { light = false, followToggle = false } = {}) {
   me = current;

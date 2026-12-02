@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rand, TAU } from './util.js';
+import { keepThin, SWAY } from './props/plants/kit.js';
 
 // Thin, dry grass: sparse tufts of single blades that sway a little.
 
@@ -8,12 +9,16 @@ function bladeGeometry() {
   const geo = new THREE.PlaneGeometry(1, 1, 1, 5).translate(0, 0.5, 0);
   const pos = geo.attributes.position;
   const normal = geo.attributes.normal;
+  const side = new Float32Array(pos.count * 3); // the way across, for keepThin
   for (let i = 0; i < pos.count; i++) {
     const v = pos.getY(i);
-    pos.setXYZ(i, pos.getX(i) * (1 - 0.9 * v ** 1.5), v, 0.3 * v * v);
+    const x = pos.getX(i) * (1 - 0.9 * v ** 1.5);
+    side[i * 3] = Math.sign(pos.getX(i)) * Math.max(Math.abs(x), 1e-4);
+    pos.setXYZ(i, x, v, 0.3 * v * v);
     // Every blade is lit as if it faced the sky, so thin strips don't flicker dark and light.
     normal.setXYZ(i, 0, 0.94, 0.34);
   }
+  geo.setAttribute('aSide', new THREE.BufferAttribute(side, 3));
   return geo;
 }
 
@@ -60,8 +65,11 @@ export function createGrass(patches) {
     shader.uniforms.uGrassTime = time;
     shader.uniforms.uGrassGrow = growth;
     shader.uniforms.uGrassGust = gust;
+    shader.uniforms.uGrassSwayAll = SWAY;
+    keepThin(shader);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uGrassTime;\nuniform float uGrassGrow;\nuniform float uGrassGust;\nattribute float aSprout;')
+      .replace('#include <common>', '#include <common>\nuniform float uGrassTime;\nuniform float uGrassGrow;\nuniform float uGrassGust;\nuniform float uGrassSwayAll;\nattribute float aSprout;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\n// Darker toward the root, as the shading in crevices would make it (it skips grass).\nvColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 0.5, position.y));')
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `#include <begin_vertex>
@@ -70,11 +78,12 @@ export function createGrass(patches) {
         transformed *= vec3(mix(0.4, 1.0, grassUp), grassUp, grassUp);
         // Sway grows toward the tip; each blade is out of step with its neighbours.
         float grassPhase = instanceMatrix[3].x * 2.7 + instanceMatrix[3].z * 3.3;
-        float grassSway = sin(uGrassTime * 1.6 + grassPhase) * 0.5 + sin(uGrassTime * 3.7 + grassPhase * 1.7) * 0.2;
+        float grassSway = sin(uGrassTime * 1.6 + grassPhase) * 0.5 + sin(uGrassTime * 3.7 + grassPhase * 1.7) * 0.05;
         // In a gust it sways harder and is pressed over downwind.
-        float grassBend = (grassSway * (0.5 + 1.1 * uGrassGust) + 1.3 * uGrassGust) * position.y * position.y;
+        float grassBend = (grassSway * (0.5 + 1.1 * uGrassGust) + 1.3 * uGrassGust) * position.y * position.y * uGrassSwayAll;
         transformed.x += grassBend * 0.14;
-        transformed.z += grassBend * 0.06;`,
+        transformed.z += grassBend * 0.06;
+        vec3 thinSide = aSide * vec3(mix(0.4, 1.0, grassUp), grassUp, grassUp);`,
       );
   };
 

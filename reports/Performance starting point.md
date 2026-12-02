@@ -191,6 +191,10 @@ Order: 1, 2 and 6 are small. Then 3 with 4 designed together, since one layout o
 per-copy data serves both. 5 is already planned, and 3 makes it cheaper. 7 and 8 as they
 come up. Leave 10 until the ground tuner has settled what each spot remembers.
 
+**Done since** (2026-12-02): 1 (in the ground tuner's step), 2, 6 and 8. On mains at day 30:
+shadow draws 1,117 to 724, a frame flat out about 9.5 to 8.7 ms, graphics memory drawn to 446 to
+346 MB. See `DIRECTIONS.md` and `reports/performance/fixes-mains*.json`. 7 is still to do.
+
 ### On the methods
 
 - **Instancing** suits this yard: 744 of 917 meshes use a shape that is used four times or more.

@@ -144,6 +144,39 @@ export function createPost(renderer, scene, camera) {
   // It is soft by nature, so half resolution is plenty.
   const occlusionSize = occlusion.setSize.bind(occlusion);
   occlusion.setSize = (w, h) => occlusionSize(Math.ceil(w / 2), Math.ceil(h / 2));
+  // The shading is worked out from depth at half resolution, and on grass blades thinner
+  // than that it speckles as they sway. Grass marks its pixels (alpha 0, see keepThin in
+  // props/plants/kit.js), and they are left unshaded: the pass's own blend, which
+  // multiplies the shading onto the picture, is swapped for one that also reads the
+  // picture and skips what is marked, and the sand within a couple of pixels of it,
+  // which the grass's depth would speckle too.
+  const blend = occlusion.blendMaterial;
+  blend.uniforms.tScene = { value: null };
+  blend.uniforms.texel = { value: new THREE.Vector2() };
+  blend.blending = THREE.NoBlending;
+  blend.fragmentShader = `
+    uniform float intensity;
+    uniform sampler2D tDiffuse;
+    uniform sampler2D tScene;
+    uniform vec2 texel;
+    varying vec2 vUv;
+    void main() {
+      vec4 scene = texture2D(tScene, vUv);
+      float open = scene.a;
+      for (int i = 0; i < 8; i++) {
+        float a = float(i) * 0.785398;
+        open = min(open, texture2D(tScene, vUv + vec2(cos(a), sin(a)) * texel * 2.0).a);
+      }
+      vec3 shade = mix(vec3(1.0), texture2D(tDiffuse, vUv).rgb, intensity);
+      gl_FragColor = vec4(scene.rgb * mix(vec3(1.0), shade, open), 1.0);
+    }`;
+  blend.needsUpdate = true;
+  const renderOcclusion = occlusion.render.bind(occlusion);
+  occlusion.render = (renderer, writeBuffer, readBuffer, ...rest) => {
+    blend.uniforms.tScene.value = readBuffer.texture;
+    blend.uniforms.texel.value.set(1 / readBuffer.width, 1 / readBuffer.height);
+    renderOcclusion(renderer, writeBuffer, readBuffer, ...rest);
+  };
   composer.addPass(occlusion);
 
   // Only what is far brighter than sunlit sand spills: the bulb, the sun, hard glints.
