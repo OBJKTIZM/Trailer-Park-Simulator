@@ -27,7 +27,6 @@ const kind = (weather, options) => {
   return material;
 };
 
-const lerp = THREE.MathUtils.lerp;
 const clamp = THREE.MathUtils.clamp;
 
 // ---------------------------------------------------------------- the bottle

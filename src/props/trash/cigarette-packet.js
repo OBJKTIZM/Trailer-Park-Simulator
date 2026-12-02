@@ -49,7 +49,6 @@ function soup() {
 }
 
 const at = (p, uv = WHITE) => ({ p, uv });
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 // Round a cross-section of the pack: [across (z), through (y)], each -1..1.
 const RING = [

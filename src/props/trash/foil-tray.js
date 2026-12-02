@@ -357,13 +357,6 @@ function words(ctx, text, x, y, size, fill, { max = 100, font = 'sans-serif', al
   ctx.fillText(text, x, y, max);
 }
 
-function shapeFill(ctx, fill, points) {
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  points.forEach(([x, y]) => ctx.lineTo(x, y));
-  ctx.fill();
-}
-
 function disc(ctx, x, y, rx, ry, fill) {
   ctx.fillStyle = fill;
   ctx.beginPath();

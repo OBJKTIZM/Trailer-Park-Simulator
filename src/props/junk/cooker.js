@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rand } from '../../util.js';
 import { madeOf, weathered, weatheredMaterial } from '../wear.js';
-import { bar, box, boxSheet, finish, grille, lining, merge, overpaint, settle, surfaceMaterial, tint } from './kit.js';
+import { bar, boxSheet, finish, grille, lining, merge, overpaint, settle, surfaceMaterial, tint } from './kit.js';
 
 export const meta = {
   name: 'cooker',

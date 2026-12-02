@@ -322,20 +322,6 @@ export function boxSheet(geo, faces) {
   return geo;
 }
 
-// UVs in metres, laid flat along two axes ('x', 'y' or 'z'): for painting a
-// surface as it is seen from one side. Follow with `fitUV` for a painted sheet.
-export function flatUV(geo, u = 'x', v = 'y', size = 1) {
-  const pos = geo.attributes.position;
-  const get = { x: 'getX', y: 'getY', z: 'getZ' };
-  const data = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i++) {
-    data[i * 2] = pos[get[u]](i) / size;
-    data[i * 2 + 1] = pos[get[v]](i) / size;
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(data, 2));
-  return geo;
-}
-
 // UVs in metres from whichever side each face mostly looks toward, so a tiling
 // texture keeps one scale over a part built from many boxes. `size` is the width
 // of one tile.

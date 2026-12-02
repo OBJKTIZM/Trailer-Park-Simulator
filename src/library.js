@@ -50,7 +50,7 @@ async function loadAssets() {
   ];
   const files = {
     junk: import.meta.glob(['./props/junk/*.js', '!./props/junk/kit.js', '!./props/junk/index.js', '!./props/junk/_*.js']),
-    trash: import.meta.glob(['./props/trash/*.js', '!./props/trash/index.js', '!./props/trash/_*.js']),
+    trash: import.meta.glob(['./props/trash/*.js', '!./props/trash/_*.js']),
   };
   for (const [section, found] of Object.entries(files)) {
     for (const [path, open] of Object.entries(found)) {

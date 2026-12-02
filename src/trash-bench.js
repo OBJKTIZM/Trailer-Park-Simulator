@@ -33,7 +33,7 @@ const WEAR_HELPERS = ['grimy', 'stains', 'weathered', 'weatheredMaterial', 'grim
 const ARRIVES = 0.4; // the age a piece turns up at, about
 
 // The pieces' own source, to see which helpers they use.
-const SOURCES = import.meta.glob(['./props/trash/*.js', '!./props/trash/index.js'], { query: '?raw', import: 'default', eager: true });
+const SOURCES = import.meta.glob('./props/trash/*.js', { query: '?raw', import: 'default', eager: true });
 const SAND = '#d9bf93'; // SAND_LIGHT in world.js
 const SIDE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
 
