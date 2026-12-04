@@ -118,7 +118,7 @@ to a material: a steel can with a plastic nozzle is two materials.
 | `aluminium` | Drinks cans, trays |
 | `foil` | Foil and foil-lined packets |
 | `plastic` | Moulded plastic |
-| `bag` | Thin plastic film and bags |
+| `bag` | Thin plastic film and bags; anything the same colour all through (foam, thin wire) |
 | `card` | Cardboard and cartons |
 | `pulp` | Moulded pulp |
 | `paper` | Paper, labels, receipts |
@@ -181,6 +181,11 @@ to be copied.
 | A hinged lid, a squeeze | `squeeze-bottle.js` here |
 | Left and right hands or feet | `flip-flop.js`, `work-glove.js` here |
 | Caving in a thin shell | `baseball-cap.js`, `milk-jug.js` here |
+| Several skins on one texture | `jerry-can.js`, `traffic-cone.js` here |
+| Holes cut through a thin shell | `hubcap.js` here |
+| Folding a thin sheet cheaply | `licence-plate.js` here |
+| A tangle that rests on itself | `christmas-lights.js` here |
+| A rest pose found by weight | `frying-pan.js` here |
 
 ## Pieces
 
@@ -192,15 +197,24 @@ to be copied.
 | broken mug | `broken-mug.js` | in the mix |
 | carrier bag | `carrier-bag.js` | in the mix |
 | cereal box | `cereal-box.js` | in the mix |
+| christmas lights | `christmas-lights.js` | in the mix |
 | cigarette packet | `cigarette-packet.js` | in the mix |
+| claw hammer | `claw-hammer.js` | in the mix |
 | detergent jug | `detergent-jug.js` | in the mix |
+| dog food bag | `dog-food-bag.js` | in the mix |
 | egg carton | `egg-carton.js` | in the mix |
 | enamel plate | `enamel-plate.js` | in the mix |
 | flat football | `flat-football.js` | in the mix |
 | flip-flop | `flip-flop.js` | in the mix |
+| foam cooler | `foam-cooler.js` | in the mix |
 | foil tray | `foil-tray.js` | in the mix |
+| frying pan | `frying-pan.js` | in the mix |
+| gas canister | `gas-canister.js` | in the mix |
+| hubcap | `hubcap.js` | in the mix |
 | jam jar | `jam-jar.js` | in the mix |
+| jerry can | `jerry-can.js` | in the mix |
 | juice box | `juice-box.js` | in the mix |
+| licence plate | `licence-plate.js` | in the mix |
 | milk jug | `milk-jug.js` | in the mix |
 | motor oil jug | `motor-oil-jug.js` | in the mix |
 | noodle cup | `noodle-cup.js` | in the mix |
@@ -212,7 +226,10 @@ to be copied.
 | spray bottle | `spray-bottle.js` | in the mix |
 | squeeze bottle | `squeeze-bottle.js` | in the mix |
 | teddy bear | `teddy-bear.js` | in the mix |
+| toy dinosaur | `toy-dinosaur.js` | in the mix |
+| traffic cone | `traffic-cone.js` | in the mix |
 | tv remote | `tv-remote.js` | in the mix |
 | video cassette | `video-cassette.js` | in the mix |
+| whiskey flask | `whiskey-flask.js` | in the mix |
 | work glove | `work-glove.js` | in the mix |
 | yoghurt pot | `yoghurt-pot.js` | in the mix |

@@ -34,6 +34,18 @@ import makePillBottle from './trash/pill-bottle.js';
 import makeSqueezeBottle from './trash/squeeze-bottle.js';
 import makeTvRemote from './trash/tv-remote.js';
 import makeWorkGlove from './trash/work-glove.js';
+import makeChristmasLights from './trash/christmas-lights.js';
+import makeClawHammer from './trash/claw-hammer.js';
+import makeDogFoodBag from './trash/dog-food-bag.js';
+import makeFoamCooler from './trash/foam-cooler.js';
+import makeFryingPan from './trash/frying-pan.js';
+import makeGasCanister from './trash/gas-canister.js';
+import makeHubcap from './trash/hubcap.js';
+import makeJerryCan from './trash/jerry-can.js';
+import makeLicencePlate from './trash/licence-plate.js';
+import makeToyDinosaur from './trash/toy-dinosaur.js';
+import makeTrafficCone from './trash/traffic-cone.js';
+import makeWhiskeyFlask from './trash/whiskey-flask.js';
 
 // Loose rubbish that gets tossed into the can. Every factory returns
 // { obj, groundY, lie } - see props/mail.js.
@@ -571,6 +583,20 @@ const TRASH = [
   makeWorkGlove,
   makeTvRemote,
   makePaperbackBook,
+  // Batch 4 (research_notes/Asset Database/batch-4-specs-2026-12-04.md): the yard's own
+  // leftovers, from the road, the garage and the kitchen.
+  makeWhiskeyFlask, makeWhiskeyFlask,
+  makeHubcap, makeHubcap,
+  makeJerryCan,
+  makeTrafficCone,
+  makeFryingPan,
+  makeClawHammer,
+  makeLicencePlate,
+  makeGasCanister,
+  makeFoamCooler,
+  makeToyDinosaur,
+  makeChristmasLights,
+  makeDogFoodBag,
 ];
 
 // Each kind once, by name, for the asset library (/library.html).
