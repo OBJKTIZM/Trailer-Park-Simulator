@@ -22,6 +22,18 @@ import makeSprayBottle from './trash/spray-bottle.js';
 import makeTeddyBear from './trash/teddy-bear.js';
 import makeVideoCassette from './trash/video-cassette.js';
 import makeYoghurtPot from './trash/yoghurt-pot.js';
+import makeBaseballCap from './trash/baseball-cap.js';
+import makeBeerBox from './trash/beer-box.js';
+import makeDetergentJug from './trash/detergent-jug.js';
+import makeFlipFlop from './trash/flip-flop.js';
+import makeMilkJug from './trash/milk-jug.js';
+import makeMotorOilJug from './trash/motor-oil-jug.js';
+import makeNoodleCup from './trash/noodle-cup.js';
+import makePaperbackBook from './trash/paperback-book.js';
+import makePillBottle from './trash/pill-bottle.js';
+import makeSqueezeBottle from './trash/squeeze-bottle.js';
+import makeTvRemote from './trash/tv-remote.js';
+import makeWorkGlove from './trash/work-glove.js';
 
 // Loose rubbish that gets tossed into the can. Every factory returns
 // { obj, groundY, lie } - see props/mail.js.
@@ -545,6 +557,20 @@ const TRASH = [
   makeTeddyBear,
   makeVideoCassette,
   makeYoghurtPot,
+  // Batch 3 (research_notes/Asset Database/trash-batch-specs-2026-12-03.md). What
+  // a yard like this throws out most: beer, oil, ready meals, sauce.
+  makeBeerBox, makeBeerBox,
+  makeMotorOilJug, makeMotorOilJug,
+  makeNoodleCup, makeNoodleCup,
+  makeSqueezeBottle, makeSqueezeBottle,
+  makeMilkJug,
+  makeDetergentJug,
+  makePillBottle,
+  makeFlipFlop,
+  makeBaseballCap,
+  makeWorkGlove,
+  makeTvRemote,
+  makePaperbackBook,
 ];
 
 // Each kind once, by name, for the asset library (/library.html).
@@ -572,6 +598,7 @@ const LIGHT = [
   makeCrispPacket, makeCrispPacket,
   makeCup, makeNewspaper, makeTakeawayBox, makeBottle, makeCan,
   makeCarrierBag, makeCigarettePacket,
+  makeNoodleCup, makeMilkJug,
 ];
 
 export function makeLightTrash() {

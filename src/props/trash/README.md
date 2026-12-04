@@ -143,11 +143,19 @@ takes, and less how many triangles.
   material it uses: `makeCan` is one mesh but three draws (the side and the two
   ends). A box given an array of six materials is six draws even if some are the
   same; `regroup` (`../../util.js`) merges the faces that share one.
-- Triangles: most existing pieces use 50 to 400, and one the size of a can needs
-  about 200. Spend more only where it changes the outline from 3 m away, and
-  never more than 1,500 (the paper ball, at 1,280, is the most there is).
+- Triangles: the older pieces use 50 to 400; a hand-sized piece with a feature that
+  names it (a handle, a cap, fingers) has needed 400 to 700. Spend more only where it
+  changes the outline from 3 m away, and never more than 1,500 (the paper ball, at
+  1,280, is the most there is).
 - Geometry, textures and materials are built once at the top of the file and
   shared. Build per copy only what is randomised, and keep that small.
+- **One texture per piece.** Every texture costs graphics memory (a 512 px one about
+  1.4 MB), so draw all of a piece's print, every brand and colour of it, on one canvas
+  of 512 px at most, each skin in its own part of it. A material shows its part
+  through `texture.clone()` with its own `offset` and `repeat`: clones share the
+  image, which is sent to the graphics card once. Or give each prepared shape UVs
+  that point at its part. A colour that is only a tint can be the material's
+  `color` over a light print. Twelve pieces each drawn once per skin added 45 MB.
 
 Boundaries
 
@@ -169,26 +177,42 @@ to be copied.
 | Clean material, worn shape | `egg-carton.js` here |
 | Food, bones, peel | `makeBananaPeel`, `makeMelonRind`, `makeBone`, `makeRottenFruit` |
 | Thin and flat | `makeNewspaper`, `makeDisc`, `makeEggShells` |
+| A moulded jug with a handle hole and a printed body in one draw | `detergent-jug.js`, `motor-oil-jug.js` here |
+| A hinged lid, a squeeze | `squeeze-bottle.js` here |
+| Left and right hands or feet | `flip-flop.js`, `work-glove.js` here |
+| Caving in a thin shell | `baseball-cap.js`, `milk-jug.js` here |
 
 ## Pieces
 
 | Piece | File | Status |
 | --- | --- | --- |
 | aerosol can | `aerosol-can.js` | in the mix |
+| baseball cap | `baseball-cap.js` | in the mix |
+| beer box | `beer-box.js` | in the mix |
 | broken mug | `broken-mug.js` | in the mix |
 | carrier bag | `carrier-bag.js` | in the mix |
 | cereal box | `cereal-box.js` | in the mix |
 | cigarette packet | `cigarette-packet.js` | in the mix |
+| detergent jug | `detergent-jug.js` | in the mix |
 | egg carton | `egg-carton.js` | in the mix |
 | enamel plate | `enamel-plate.js` | in the mix |
 | flat football | `flat-football.js` | in the mix |
+| flip-flop | `flip-flop.js` | in the mix |
 | foil tray | `foil-tray.js` | in the mix |
 | jam jar | `jam-jar.js` | in the mix |
 | juice box | `juice-box.js` | in the mix |
+| milk jug | `milk-jug.js` | in the mix |
+| motor oil jug | `motor-oil-jug.js` | in the mix |
+| noodle cup | `noodle-cup.js` | in the mix |
 | old shoe | `old-shoe.js` | in the mix |
 | paint tin | `paint-tin.js` | in the mix |
 | paintbrush | `paintbrush.js` | in the mix |
+| paperback book | `paperback-book.js` | in the mix |
+| pill bottle | `pill-bottle.js` | in the mix |
 | spray bottle | `spray-bottle.js` | in the mix |
+| squeeze bottle | `squeeze-bottle.js` | in the mix |
 | teddy bear | `teddy-bear.js` | in the mix |
+| tv remote | `tv-remote.js` | in the mix |
 | video cassette | `video-cassette.js` | in the mix |
+| work glove | `work-glove.js` | in the mix |
 | yoghurt pot | `yoghurt-pot.js` | in the mix |

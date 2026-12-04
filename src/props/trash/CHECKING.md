@@ -17,6 +17,17 @@ trash.shoot('aerosol can', { run: 'my-run' })
 trash.checkAll()             // every piece of trash, as a table
 ```
 
+With no window (the dev server running), the same as `trash.shoot`, printing the check:
+
+```bash
+node scripts/check-trash.mjs aerosol-can --run my-run
+node scripts/check-trash.mjs aerosol-can --check-only
+```
+
+Pitfalls found while building earlier batches, worth reading before you start, are
+listed under Known failures in
+`research_notes/Asset Database/trash-batch-specs-2026-12-03.md`.
+
 ## trash.check
 
 Builds the piece from 20 seeds and returns JSON:
