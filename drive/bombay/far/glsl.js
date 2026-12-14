@@ -1,4 +1,4 @@
-const u=3e5,l=(2/Math.log2(300001)).toFixed(9);function f(e,n,t="shader"){let r=e;for(const[o,a]of n){if(!r.includes(o))throw new Error(`patch (${t}): anchor not found: ${JSON.stringify(o.slice(0,80))}`);r=r.replace(o,()=>a)}return r}const g=`gl_Position.z = (log2(max(1e-6, 1. + gl_Position.w)) * ${l} - 1.) * gl_Position.w;`,i={farHaze:{value:null},farHazeRing:{value:new Float32Array(48)},farHazeRingOn:{value:0}};function s(e,n,{depth:t=!0}={}){const r=e.onBeforeCompile,o=Object.prototype.hasOwnProperty.call(e,"customProgramCacheKey")?e.customProgramCacheKey:null;return e.fog=!0,e.onBeforeCompile=function(a,c){r.call(this,a,c),a.uniforms.farHaze=i.farHaze,a.uniforms.farHazeRing=i.farHazeRing,a.uniforms.farHazeRingOn=i.farHazeRingOn,a.vertexShader=f(a.vertexShader,[["#include <common>",`#include <common>
+const p=3e5,s=(2/Math.log2(300001)).toFixed(9);function f(e,o,n="shader"){let r=e;for(const[t,a]of o){if(!r.includes(t))throw new Error(`patch (${n}): anchor not found: ${JSON.stringify(t.slice(0,80))}`);r=r.replace(t,()=>a)}return r}const g=`gl_Position.z = (log2(max(1e-6, 1. + gl_Position.w)) * ${s} - 1.) * gl_Position.w;`,i={farHaze:{value:null},farHazeRing:{value:new Float32Array(48)},farHazeRingOn:{value:0}},h=.45,c=[3e3,16e3];function u(e,o,{depth:n=!0}={}){const r=e.onBeforeCompile,t=Object.prototype.hasOwnProperty.call(e,"customProgramCacheKey")?e.customProgramCacheKey:null;return e.fog=!0,e.onBeforeCompile=function(a,l){r.call(this,a,l),a.uniforms.farHaze=i.farHaze,a.uniforms.farHazeRing=i.farHazeRing,a.uniforms.farHazeRingOn=i.farHazeRingOn,a.vertexShader=f(a.vertexShader,[["#include <common>",`#include <common>
 varying vec3 vFarW;`],["#include <fog_vertex>",`#include <fog_vertex>
 {
   vec4 fw = vec4(transformed, 1.);
@@ -7,7 +7,7 @@ varying vec3 vFarW;`],["#include <fog_vertex>",`#include <fog_vertex>
 #endif
   vFarW = (modelMatrix * fw).xyz;
 }
-${t?g:""}`]],`${n} vertex`),a.fragmentShader=f(a.fragmentShader,[["#include <common>",`#include <common>
+${n?g:""}`]],`${o} vertex`),a.fragmentShader=f(a.fragmentShader,[["#include <common>",`#include <common>
 varying vec3 vFarW;
 uniform vec3 farHaze;
 uniform vec3 farHazeRing[16];
@@ -24,9 +24,11 @@ uniform float farHazeRingOn;`],["#include <fog_fragment>",`
     int i0 = int(floor(u)) & 15, i1 = (i0 + 1) & 15;
     hc = mix(farHazeRing[i0], farHazeRing[i1], fract(u));
   }
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, hc, 1. - exp(-farHaze.x * d * m));
+  // the sea (2026-12-13, the owner's photos: it stays a deep blue far out, paling only toward the horizon): less haze
+  // near, back to the land's by the far shore (SEA_HAZE_TO m), so the two meet there without a step (the owner: a band)
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, hc, 1. - exp(-farHaze.x * d * m * ${o==="sea"?`mix(${h.toFixed(2)}, 1., smoothstep(${c[0].toFixed(1)}, ${c[1].toFixed(1)}, d))`:"1."}));
 }
-#endif`]],`${n} fragment`)},e.customProgramCacheKey=()=>`far:${n}|${o?o.call(e):""}|${t}`,e}const m=`
+#endif`]],`${o} fragment`)},e.customProgramCacheKey=()=>`far:${o}|${t?t.call(e):""}|${n}`,e}const m=`
 float gHash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float gNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
@@ -44,4 +46,4 @@ float gFbmW(vec2 p, float w, int n) {
   return s;
 }
 vec3 gLin(vec3 c) { return pow(c, vec3(2.2)); }
-`;export{m as GLSL_NOISE,i as HAZE,g as LOG_DEPTH_GLSL,u as LOG_FAR,s as farMaterial,f as patch};
+`;export{m as GLSL_NOISE,i as HAZE,g as LOG_DEPTH_GLSL,p as LOG_FAR,h as SEA_HAZE,c as SEA_HAZE_TO,u as farMaterial,f as patch};
