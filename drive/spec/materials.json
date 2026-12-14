@@ -1,0 +1,239 @@
+{
+  "about": "Vincent's Van V2: the paint, glass and trim materials as data (SPEC §6). One MeshPhysicalNodeMaterial per entry, built once (crib/TSL.md §3). Layers are applied in the order listed; each mixes its colour, roughness, metalness and clearcoat over what is below it by its mask. Proven on a stand-in mesh in research/paint-test/ (see research/PAINT-TEST.md).",
+  "status": "draft 1, 2026-12-10, tuned in the paint test: research/PAINT-TEST.md, picture research/paint-test.webp, sources research/paint-test/",
+  "frame": "Van frame (SPEC §1): metres, right-handed, +X = the van's right (passenger side), +Y = up, +Z = back; the van faces -Z; origin on the ground under the front axle centre. Masks are measured at rest, before any damage.",
+  "units": "Colours are sRGB hex (converted to linear when the material is built). Roughness, metalness, clearcoat, masks and weights 0..1. Distances and heights in metres. Bump heights in metres of surface relief, fed to a screen-derivative bump (see paint.normal).",
+  "notation": "smoothstep(a, b, x) as in GLSL; ss = smoothstep; sat(x) = clamp(x, 0, 1); mix(a, b, t). w.* are the weights listed beside each formula. 'c', 'rough', 'metal', 'ccK' are the running colour, roughness, metalness and clearcoat factor as the stack is built bottom to top.",
+
+  "inputs": {
+    "attributes": {
+      "note": "Every mesh drawn with the paint material carries exactly these (r187 draws all meshes sharing a node material with the first mesh's shader). Two vec4 so the set is fixed; Uint8 normalized is enough (8 bytes a vertex). Seams and arch lips are mesh edges in V2 (real openings), so a per-vertex distance is exact there: a linear distance interpolates exactly across a triangle that touches the edge. A pressed seam in the middle of a panel needs a vertex row along it.",
+      "aMaskA": {
+        "x": { "name": "ao", "range": "0..1, 1 = open sky", "from": "per-vertex hemisphere rays in the part's own frame (SPEC §6.3)" },
+        "y": { "name": "curvature", "range": "-1..1, + convex", "from": "mean curvature, 1 = a 6 cm radius or a hemmed panel edge; 0 = flat" },
+        "z": { "name": "seamDist", "range": "0..0.25 m (clamped)", "from": "distance to the nearest panel edge, door gap, weld seam or seal line, along the surface" },
+        "w": { "name": "archDist", "range": "0..1 m (clamped)", "from": "distance to the wheel-arch lip, with each arch stretched 0.6 m back along +Z so it also covers the tyre spray cone" }
+      },
+      "aMaskB": {
+        "x": { "name": "height", "range": "m above the ground at rest" },
+        "y": { "name": "facingDown", "range": "0..1", "from": "max(0, -normal.y) at rest" },
+        "z": { "name": "rearFace", "range": "0..1", "from": "max(0, normal.z) at rest, times 1 on the rear doors and 0.5 on the rear 40 cm of the sides (wake dust)" },
+        "w": { "name": "rustHot", "range": "0..1; +2 = inner-shell flag", "from": "the real T1N rust map: rear arch lips 1.0, door bottoms 0.9, windshield frame under the seal 0.8, roof weld seams (drip rails) 0.6, rockers/sills 0.7, rear door edges 0.7, every door gap 0.5; painted by rule from the loft, 8-15 cm wide with a soft edge. The inner shell adds 2 (flag: no graffiti, no dirt reveal, grime x0.5)." }
+      }
+    },
+    "textures": {
+      "graffiti": { "size": "2048² body (one texel density, ≥ 400 px/m)", "space": "sRGB", "use": "rgb = spray colour, a = coverage. Overspray halos (10-25 % alpha) and drips are already in it. The factory paint is NOT in it: the shader makes the paint.", "flipY": false },
+      "state": { "size": "1024² RGBA8", "space": "linear (NoColorSpace)", "use": "R dirt and mud events (spray, splats, handprints), G burn 0..1 (§6.5 ramp), B scratch/damage (0.05-0.3 scuff, 0.33-0.66 to primer, > 0.66 to bare steel), A wet", "update": "addUpdateRange one row per range, ≤ 10 Hz, only when it changes (crib §5)" },
+      "grain": { "size": "256² RGBA8, seeded at load, repeat wrap", "space": "linear", "tile": "1.0 m on the body", "channels": { "R": "fbm, features ~25 cm (blotches, dust patches)", "G": "fbm, features ~6 cm (edges of everything, mud clumps, flaking)", "B": "fine value noise ~1.5 cm (rust pitting, freckles)", "A": "Worley cells ~3 cm, 0 at the centre (blisters)" }, "note": "One tile replaces mx_noise in the shader: 3 fetches a pixel instead of 3-4 Perlin evaluations." }
+    },
+    "uniforms": {
+      "age": { "default": 1.0, "note": "weathering 0..1: 1 = the van as it is (rust, grime, worn edges, sun fade, chalky roof), 0 = clean factory paint with the graffiti on it" },
+      "dust": { "type": "vec4 F, L, R, rear + float roof", "default": [0.3, 0.3, 0.3, 0.4, 0.2], "note": "per-zone amounts 0..1 (SPEC §6.4); ~90 s of desert driving to 1. The defaults give V1's baked sill dust (the van as it is); washing it sets 0." },
+      "mud": { "type": "vec4 + float", "default": [0, 0, 0, 0, 0] },
+      "wet": { "type": "vec4 + float", "default": [0, 0, 0, 0, 0] },
+      "soot": { "type": "float", "default": 0, "note": "V1's soot field (soot.js sootAmount, in the van frame), set by the fire; also read by the glass" },
+      "uvMetres": { "default": 5.12, "note": "metres per UV unit on the body atlas (2048 px at 400 px/m); scales the grain tile" },
+      "bump": { "default": 1.0, "note": "overall relief strength, for the Inspect panel" }
+    },
+    "zones": {
+      "note": "Zone weights from the rest normal in the van frame, squared and normalised: front = max(0,-n.z)², rear = max(0,n.z)², left = max(0,-n.x)², right = max(0,n.x)², roof = max(0,n.y)². amount(kind) = (dot(w4, kind.vec4) + wRoof * kind.roof) / sum(w). Glass and wheels have their own zones and are read by those materials."
+    }
+  },
+
+  "derived": {
+    "note": "Computed once in the shader from the inputs; every layer below reads these names.",
+    "uvM": "uv * uvMetres",
+    "g1": "grain(uvM / 1.0)",
+    "g4": "grain(uvM / 4.0)   (only .r: the big blotches)",
+    "streak": "grain(vec2(hz / 0.5, pos.y / 6)).r, hz = pos.z on the sides, pos.x on the front and back (blend by |n.x| vs |n.z|): features ~12 cm wide and ~1.5 m long, so they read as runs",
+    "seamProx": "1 - ss(0, 0.035, seamDist)",
+    "archProx": "1 - ss(0, 0.45, archDist)   (dirt: wide)",
+    "lipProx": "1 - ss(0, 0.08, archDist)   (rust: the lip itself)",
+    "low": "1 - sat(height / 1.2)",
+    "cavity": "1 - ao",
+    "convex": "sat(curvature)",
+    "roofW": "max(0, n.y)²",
+    "vertW": "1 - abs(n.y)",
+    "inner": "step(1.5, rustHot); rustHot -= 2 * inner   (not in the paint test yet)"
+  },
+
+  "paint": {
+    "shader": "MeshPhysicalNodeMaterial, one for the shell, panels, doors, hood and inner shell; aoNode = ao; clearcoatRoughness 0.15",
+    "layers": [
+      {
+        "id": "steel",
+        "look": "bare steel, the bottom of the stack",
+        "colour": "#8f9296",
+        "roughness": 0.35, "metalness": 0.9, "clearcoat": 0,
+        "normal": null,
+        "mask": { "formula": "1" },
+        "flashRust": { "formula": "c = mix(steel, '#6a4730', 0.55 * age * ss(0.35, 0.65, g1.g)); rough = mix(0.35, 0.85, same)", "note": "edge-worn steel has been out in Bombay Beach for years: it is mostly brown, with bright steel only in the fresh-damage layer" }
+      },
+      {
+        "id": "primer",
+        "look": "grey primer, under the paint at worn edges",
+        "colour": "#a4a39c",
+        "roughness": 0.7, "metalness": 0, "clearcoat": 0,
+        "mask": {
+          "formula": "wear = age * (w.convex * convex + w.seam * seamProx) * (w.base + w.grain * g1.g) - w.cavity * cavity;  primerM = ss(t0, t0 + edge, wear);  steelM = ss(t1, t1 + edge, wear)",
+          "w": { "convex": 1.0, "seam": 0.3, "base": 0.45, "grain": 1.0, "cavity": 0.6 },
+          "t0": 0.62, "t1": 0.86, "edge": 0.05,
+          "note": "convex edges wear to primer, then to steel; AO keeps cavities intact (Substance's metal edge wear). Applied after the graffiti, so wear cuts through both."
+        }
+      },
+      {
+        "id": "factory",
+        "look": "Sprinter off-white, sun-faded, chalky on top, a worn clearcoat (V1 sheen)",
+        "colour": "#e8e3d5",
+        "mottle": "c *= 0.93 + 0.07 * g4.r",
+        "sunFade": { "colour": "#ece6d6", "amount": "0.13 * age" },
+        "roofChalk": { "colour": "#d6d4cc", "amount": "0.55 * age * roofW" },
+        "roughness": "mix(0.45, 0.55, age) + 0.23 * age * roofW",
+        "metalness": 0.1,
+        "clearcoat": "sheen rule (paint.final): 0.85 on the sides at age 1, about 0.1 on the chalky roof",
+        "normal": null,
+        "mask": { "formula": "1 (everywhere the panel is paint)" },
+        "note": "SPEC §6.2 says rough 0.45: that is age 0. V1's tuned van (aux 140/255 sides, 200/255 roof, metal 0.15) is age 1."
+      },
+      {
+        "id": "graffiti",
+        "look": "flat spray paint over the factory paint, less gloss",
+        "colour": "graffiti.rgb, sun-faded: mix(graffiti.rgb, factory, 0.12 * age)",
+        "roughness": 0.62, "metalness": 0, "clearcoat": "sheen rule (about 0.7)",
+        "mask": { "formula": "graffiti.a * (1 - inner)", "edge": "in the canvas (soft brush, overspray)" },
+        "note": "Chrome-face pieces are plain grey ramps in the canvas; if they need to glint, add a metal flag in a later canvas channel."
+      },
+      {
+        "id": "rust",
+        "look": "faded browns, never bright orange; pitted; a lifting, stained ring at the edge; faint freckles all over, light on the roof",
+        "colour": { "ramp": [[0.0, "#4e3a2b"], [0.35, "#634634"], [0.55, "#77553c"], [0.75, "#876245"], [1.0, "#967256"]], "by": "g1.b", "core": { "colour": "#3e2c20", "amount": "0.6 * ss(0.12, 0.35, r)" }, "note": "V1's RUST_FADED (#4e3a2b..#895d3d) read orange-red under ACES at exposure 0.5 on large areas; desaturated ~30 % toward grey-brown in the test. V1 only used them in small spots." },
+        "roughness": 0.92, "metalness": 0, "clearcoat": 0,
+        "normal": { "detail": "g1.b (pitting)", "strength": 0.0006, "ring": 0.0004 },
+        "mask": {
+          "formula": "aff = (w.seam * seamProx + w.low * low + w.lip * lipProx * ss(1.5, 3.0, pos.z + 1.5) + w.lipF * lipProx + w.hot * rustHot + w.cavity * cavity) * (1 - w.roof * roofW);  r = age * aff + w.blotch * (g4.r - 0.5) + w.pit * (g1.b - 0.5) - t;  rustM = ss(0, edge, r)",
+          "w": { "seam": 0.4, "low": 0.05, "lip": 0.45, "lipF": 0.15, "hot": 0.5, "cavity": 0.1, "roof": 0.6, "blotch": 0.6, "pit": 0.12 },
+          "t": 0.5, "edge": 0.05,
+          "note": "rust stays on seams, gaps, arch lips and the T1N hot spots, broken up by the 4 m blotch noise into blooms (V1 look: thin lines and spots, no continuous bands). The rear arches rust more than the front ones (T1N); the roof keeps 40 %."
+        },
+        "bubbling": { "formula": "ring = ss(-0.05, -0.02, r) * (1 - ss(-0.01, 0.02, r))", "colour": "#8c6c50", "amount": 0.35, "note": "paint lifting at the rust edge: a raised ring in the bump and a tea-brown stain" },
+        "freckles": { "formula": "f = ss(w.t - w.k * aff, w.t - w.k * aff + 0.04, g1.b) * w.a * age * (1 - 0.7 * roofW)", "w": { "t": 0.95, "k": 0.1, "a": 0.35 }, "colour": "#62483a", "note": "pinpoint rust through the clearcoat, faint" }
+      },
+      {
+        "id": "grime",
+        "look": "brown grime packed in seams, pressings and ledges; runs from the gutters and window corners; a little bird mess on the roof",
+        "colour": { "seams": "#4a3e30", "runs": "#62503a", "birdMess": "#ecebe4" },
+        "roughness": 0.85, "metalness": 0, "clearcoat": 0,
+        "mask": {
+          "formula": "grimeM = min(w.max, age * (w.seam * seamProx + w.cavity * cavity * (1 - 0.5 * roofW) + w.runs * runs)) * (1 - 0.5 * inner);  runs = ss(0.68, 0.85, streak) * vertW * ss(0.5, 1.6, height) * (0.5 + g4.r)",
+          "w": { "seam": 0.55, "cavity": 0.45, "runs": 0.3, "max": 0.6 },
+          "birdMess": "roofW * ss(0.965, 0.975, g1.b) * ss(0.5, 0.7, g4.r) * age * 0.8",
+          "note": "colour runs from seams to runs by runs / (seamProx + runs)"
+        }
+      },
+      {
+        "id": "dust",
+        "look": "sand-coloured film, heaviest low down, at the arches and on the rear doors; grows outward as dust rises",
+        "colour": "#c5b397",
+        "roughness": 1.0, "metalness": 0, "clearcoat": 0,
+        "normal": null,
+        "mask": {
+          "formula": "aff = w.low * low + w.arch * archProx + w.cavity * cavity + w.rear * rearFace + w.down * facingDown + w.roof * roofW + w.streak * streak * vertW;  v = aff + w.noise * (g1.r - 0.5) + w.edgeNoise * (g1.g - 0.5);  dustM = ss(1 - amt, 1 - amt + edge, v) * min(w.max, 0.35 + 0.5 * amt) * (0.75 + 0.25 * g1.g);  amt = amount(dust)",
+          "w": { "low": 0.55, "arch": 0.3, "cavity": 0.15, "rear": 0.35, "down": 0.15, "roof": 0.3, "streak": 0.15, "noise": 0.35, "edgeNoise": 0.12, "max": 0.75 },
+          "edge": 0.15,
+          "rule": "reveal where affinity + noise > 1 - amount (SPEC §6.4): nothing at 0, the whole van at 1",
+          "note": "V1: dust (0.56, 0.45, 0.31) linear, opacity ≤ 0.7, roughness to 1"
+        }
+      },
+      {
+        "id": "mud",
+        "look": "dried tan mud from the arches and sills, dark when wet; clumpy",
+        "colour": { "dry": "#9a8262", "wet": "#4b3a2b" },
+        "roughness": { "dry": 0.95, "wet": 0.35 }, "metalness": 0, "clearcoat": 0,
+        "normal": { "detail": "g1.g (clumps)", "strength": 0.0012 },
+        "mask": {
+          "formula": "aff = w.low * low + w.arch * archProx + w.cavity * cavity + w.down * facingDown - w.roof * roofW;  v = aff + w.noise * (g1.r - 0.5) + w.edgeNoise * (g1.g - 0.5);  mudM = max(ss(1 - amt, 1 - amt + edge, v), ss(0.1, 0.4, state.r));  amt = amount(mud)",
+          "w": { "low": 0.6, "arch": 0.55, "cavity": 0.1, "down": 0.2, "roof": 0.5, "noise": 0.45, "edgeNoise": 0.25 },
+          "edge": 0.05,
+          "note": "a harder edge than dust; splats, spray and handprints come in through state.r"
+        }
+      },
+      {
+        "id": "wet",
+        "look": "water darkens what soaks it (dust, mud, rust) and puts a film on everything",
+        "mask": { "formula": "wetM = max(amount(wet), state.a)" },
+        "effect": "c *= mix(1, w.dark, wetM * porous), porous = max(dustM, mudM, rustM); rough = mix(rough, w.rough, wetM); clearcoat film = w.film * wetM",
+        "w": { "dark": 0.55, "rough": 0.25, "film": 0.6 }
+      },
+      {
+        "id": "burn",
+        "look": "the fire's damage, state.g (SPEC §6.5); acts on whatever is below",
+        "ramp": [
+          { "b": 0.10, "look": "gloss gone", "clearcoat": "x 0", "roughness": "+ 0.3", "formula": "gloss = ss(0.05, 0.12, b)" },
+          { "b": 0.25, "look": "white paint yellows, patchy", "colour": "#bfa26a", "formula": "mix(c, colour, ss(0.15, 0.25, b) * (0.75 + 0.25 * g1.r))" },
+          { "b": 0.35, "look": "browns", "colour": "#8c6a40", "formula": "ss(0.25, 0.35, b)" },
+          { "b": 0.40, "look": "blisters: raised cells", "colour": "#4a3426", "normal": { "detail": "1 - g1.a (cells)", "strength": 0.0012, "band": "ss(0.32, 0.40, b) * (1 - ss(0.55, 0.65, b))" }, "formula": "ss(0.35, 0.47, b)", "roughness": 0.85 },
+          { "b": 0.60, "look": "charred black", "colour": "#1c1a18", "roughness": 0.95, "metalness": 0, "formula": "ss(0.47, 0.60, b)" },
+          { "b": 0.80, "look": "paint gone, flaking edges: grey ash", "colour": "#8f8a82", "roughness": 0.9, "formula": "ss(0.70, 0.78, b + 0.15 * (g1.g - 0.5))" },
+          { "b": 0.90, "look": "steel with straw and blue heat tints", "colour": { "straw": "#9c8656", "blue": "#4c5a78", "by": "ss(0.4, 0.6, g4.r)" }, "roughness": 0.55, "metalness": 0.6, "formula": "ss(0.82, 0.90, b + 0.1 * (g1.g - 0.5))" },
+          { "b": 1.00, "look": "later: rust over the burnt steel", "colour": "#6a4730", "roughness": 0.95, "metalness": 0, "formula": "ss(0.93, 1.0, b)" }
+        ],
+        "stain": { "look": "the heat stain ahead of the burn and the scorch of a hit to the engine: the paint (and what is on it) darkens to a smoky brown in blotches before it yellows", "colour": "#57473a", "max": 0.55, "formula": "mix(c, colour, ss(0.02, 0.24, b) * (0.55 + 0.45 * g4.r) * max)", "added": "2026-12-12 (BUILD-NOTES, burn rework)" },
+        "note": "graffiti, rust, dust and mud all burn with the paint. Soot above the fire is the soot layer, not this ramp."
+      },
+      {
+        "id": "soot",
+        "look": "V1's soot (liked): black streaks up the windshield and back over the roof from the hood seams, scorched brown at their edges, dead matte",
+        "colour": { "soot": "#2c2927", "edge": "#735d4b" },
+        "roughness": 0.95, "metalness": 0, "clearcoat": 0,
+        "mask": { "formula": "sootK = V1 sootAmount(pos) with soot (site/js/van/soot.js), max 0.94; c = mix(c, edge, ss(0, 0.35, sootK) * 0.35); c = mix(c, soot, sootK)" },
+        "effect": "specularIntensity = 1 - 0.75 * sootK (V1: no sheen, no sky in it)"
+      },
+      {
+        "id": "damage",
+        "look": "fresh damage from the state texture, on top of everything: scuffs dull the paint, scratches show primer, deep ones bright steel",
+        "colour": { "scuff": "lighten 12 %", "primer": "#a4a39c", "steel": "#b9bcbe" },
+        "roughness": { "scuff": "+ 0.25", "primer": 0.7, "steel": 0.28 },
+        "metalness": { "steel": 1.0 },
+        "normal": { "detail": "groove from state.b", "strength": -0.0005 },
+        "mask": {
+          "formula": "s = state.b * (1 - w.roof * roofW);  scuffM = ss(0.05, 0.2, s) * (1 - ss(0.3, 0.36, s));  primerM = ss(0.3, 0.36, s);  steelM = ss(0.63, 0.7, s)",
+          "w": { "roof": 0.8 },
+          "note": "the owner's taste: no roof scratches. The scrape writer doesn't stamp the roof; the shader also fades 80 % there as a guard."
+        }
+      }
+    ],
+    "final": {
+      "clearcoat": "max(0.9 * (1 - ss(0.5, 0.86, rough)) * ccK, w.film * wetM). V1's sheen: the clearcoat only survives where the paint is still smooth, so rust, chalk, dust and soot stay dull. ccK = product of (1 - mask) over primer/steel, rust, freckles, 0.8 grime, dust, mud, gloss loss, soot, scratch primer and 0.7 scuff. V1 wrote smoothstep(0.86, 0.5, r): reversed edges are undefined in GLSL, so write 1 - ss(0.5, 0.86, r).",
+      "clearcoatRoughness": 0.15,
+      "normal": "height h = sum of the layers' reliefs (m) * bump; normal = screen-derivative bump of h: r1 = dFdy(pV) x nV, r2 = nV x dFdx(pV), det = dFdx(pV) . r1, n = normalize(|det| nV - sign(det) (dFdx(h) r1 + dFdy(h) r2)) (Mikkelsen, unnormalised dp, so h is in metres). Not TSL's bumpMap(): see PAINT-TEST.md.",
+      "ao": "aoNode = ao (indirect light only)",
+      "envMapIntensity": "scene.environmentIntensity as the site (0.55 on the van page)"
+    }
+  },
+
+  "glass": {
+    "shader": "MeshPhysicalNodeMaterial, transparent, depthWrite false, no transmission (r187 WebGL can't), DoubleSide for the windshield only",
+    "tested": "no: values from V1 (sprinter.js glass + glassy(), soot.js); not in the paint test",
+    "tint": { "colour": "#101416", "opacity": 0.5, "note": "V1 rgba(16,20,22,0.5)" },
+    "roughness": 0.05, "metalness": 0.1, "envMapIntensity": 1.4,
+    "fresnel": "opacity = mix(base, 0.95, pow(1 - |n·v|, 4)) so it mirrors the sky at a glance (V1 blended the reflection in full; TSL: raise opacity at grazing angles instead)",
+    "dust": { "colour": "#c5b397", "formula": "same reveal as paint.dust with zone glass and aff = 0.4 * low + 0.6 * g1.r, minus the two wiper fans (analytic arcs on the windshield)", "roughness": "mix(0.05, 0.42, dustM)", "opacity": "+ 0.4 * dustM" },
+    "soot": { "colour": "#2c2927", "formula": "sootK * 1.3 (V1), opacity to 0.98", "roughness": 0.95 },
+    "graffiti": { "note": "etched tags and paint from the glass canvas (≥ 500 px/m): alpha over the tint" },
+    "crack": { "normal": "Sobel of the crack canvas (V1 crackGlass/webGlass), strength 0.6, as normalMap; the crack lines also get + 0.3 opacity and a light grey #d8dcdc", "crazing": "tempered panes: dense crazed texture, then cubes (SPEC §5.4)" }
+  },
+
+  "trim": {
+    "tested": "no: colours from V1 (sprinter.js makeMaterials, paint.js paintBumper/paintRim/paintTire); not in the paint test",
+    "shader": "MeshPhysicalNodeMaterial; slot and wear per vertex (attribute aTrim: x slot id, y wear 0..1, z dirt affinity, w emissive id). Same dust/mud uniforms as paint, scaled per slot (V1 dusty k).",
+    "slots": [
+      { "id": 0, "name": "rubber", "colour": "#151515", "aged": "#2a2a28", "roughness": 0.95, "metalness": 0, "dustK": 0.45, "note": "seals, tyres' sidewall base, mud flaps; sun-crazed grey with wear" },
+      { "id": 1, "name": "black plastic", "colour": "#1c1c1b", "aged": "#3a3936", "roughness": 0.75, "metalness": 0, "dustK": 0.7, "note": "mirror housings, grille, handles" },
+      { "id": 2, "name": "grey bumper plastic", "colour": "#45484a", "aged": "#6b6d6c", "roughness": 0.85, "metalness": 0, "dustK": 1.0, "scuffs": "#8a8c8c, rough + 0.1", "note": "V1 bumper; scuffs and the dust band low down" },
+      { "id": 3, "name": "chrome", "colour": "#a8a8a2", "roughness": 0.35, "metalness": 0.85, "dustK": 0.7, "pitting": { "colour": "#6a4730", "amount": "0.3 * wear" } },
+      { "id": 4, "name": "steel wheel", "colour": "#262626", "roughness": 0.6, "metalness": 0.5, "dustK": 0.7, "rust": "V1 rust spots ramp, 7 per wheel" },
+      { "id": 5, "name": "rusted-gold rim", "colour": "#9b8a3c", "roughness": 0.6, "metalness": 0.5, "dustK": 0.7, "rust": "heavier than the steel wheel", "note": "V1 rimOdd: the odd wheel" },
+      { "id": 6, "name": "lamp housing / emissive", "colour": "#24231f", "emissive": "by w: headlight #fff4d0, tail #ff2010, indicator #e08a22; intensity from a uniform per lamp", "note": "SPEC §7: each lamp its own state" }
+    ]
+  }
+}

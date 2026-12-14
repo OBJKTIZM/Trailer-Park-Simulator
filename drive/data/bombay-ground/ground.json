@@ -1,0 +1,407 @@
+{
+ "about": "The Ground Colour Lab's ground pack (ground-colour/tools/export.py). Ground only: no houses, fences, poles or plants standing (the clean ground under them is filled). Map feet: x east, y north; pictures and grids row 0 north, column 0 west, each pixel's centre at (x0 + (col + ½)·px, y1 − (row + ½)·px).",
+ "made": "2026-12-13 11:59",
+ "frame": {
+  "map_ft": {
+   "x0": -3483.432,
+   "y1": 3301.775,
+   "x1": 3844.568,
+   "y0": -3246.225
+  },
+  "pin": {
+   "lat": 33.3489262,
+   "lon": -115.7305936,
+   "about": "the web lat/lon map feet are about (the flat formula of tools/geo.py geo_scale): the lot's pin when the grid was made"
+  },
+  "size_ft": [
+   7328,
+   6548
+  ],
+  "size_m": [
+   2233.6,
+   1995.8
+  ],
+  "viewer": {
+   "ax": 0.3048,
+   "bx": -29.565,
+   "az": -0.3048,
+   "bz": 13.868,
+   "about": "the 3D site's viewer metres (+X east, +Y up, −Z north): vx = ax·x + bx, vz = az·y + bz, as of the export (vincents-van/spec/town-colliders.md); it moves with npm run convert and the pin",
+   "nw_m": [
+    -1091.315,
+    -992.513
+   ],
+   "se_m": [
+    1142.259,
+    1003.317
+   ]
+  }
+ },
+ "foundations": {
+  "file": "foundations.json",
+  "painted": true,
+  "count": 686,
+  "about": "the foundations (tools/foundations.py) painted into both colours by tools/slabs.py; their outlines in foundations.json"
+ },
+ "colour": {
+  "about": "albedo in sRGB (the light taken out: light it with the world's own sun; ground-colour/tools/grade.py), the clean ground of NAIP 2026 2026-05-17 graded on Sentinel-2 2026-05-16",
+  "tiles_1ft": {
+   "px_ft": 1,
+   "tile_px": 2048,
+   "cols": 4,
+   "rows": 4,
+   "w": 7328,
+   "h": 6548,
+   "tiles": [
+    {
+     "file": "colour-1ft/r0c0.webp",
+     "row": 0,
+     "col": 0,
+     "x_px": 0,
+     "y_px": 0,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r0c1.webp",
+     "row": 0,
+     "col": 1,
+     "x_px": 2048,
+     "y_px": 0,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r0c2.webp",
+     "row": 0,
+     "col": 2,
+     "x_px": 4096,
+     "y_px": 0,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r0c3.webp",
+     "row": 0,
+     "col": 3,
+     "x_px": 6144,
+     "y_px": 0,
+     "w": 1184,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r1c0.webp",
+     "row": 1,
+     "col": 0,
+     "x_px": 0,
+     "y_px": 2048,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r1c1.webp",
+     "row": 1,
+     "col": 1,
+     "x_px": 2048,
+     "y_px": 2048,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r1c2.webp",
+     "row": 1,
+     "col": 2,
+     "x_px": 4096,
+     "y_px": 2048,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r1c3.webp",
+     "row": 1,
+     "col": 3,
+     "x_px": 6144,
+     "y_px": 2048,
+     "w": 1184,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r2c0.webp",
+     "row": 2,
+     "col": 0,
+     "x_px": 0,
+     "y_px": 4096,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r2c1.webp",
+     "row": 2,
+     "col": 1,
+     "x_px": 2048,
+     "y_px": 4096,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r2c2.webp",
+     "row": 2,
+     "col": 2,
+     "x_px": 4096,
+     "y_px": 4096,
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r2c3.webp",
+     "row": 2,
+     "col": 3,
+     "x_px": 6144,
+     "y_px": 4096,
+     "w": 1184,
+     "h": 2048
+    },
+    {
+     "file": "colour-1ft/r3c0.webp",
+     "row": 3,
+     "col": 0,
+     "x_px": 0,
+     "y_px": 6144,
+     "w": 2048,
+     "h": 404
+    },
+    {
+     "file": "colour-1ft/r3c1.webp",
+     "row": 3,
+     "col": 1,
+     "x_px": 2048,
+     "y_px": 6144,
+     "w": 2048,
+     "h": 404
+    },
+    {
+     "file": "colour-1ft/r3c2.webp",
+     "row": 3,
+     "col": 2,
+     "x_px": 4096,
+     "y_px": 6144,
+     "w": 2048,
+     "h": 404
+    },
+    {
+     "file": "colour-1ft/r3c3.webp",
+     "row": 3,
+     "col": 3,
+     "x_px": 6144,
+     "y_px": 6144,
+     "w": 1184,
+     "h": 404
+    }
+   ]
+  },
+  "whole_2ft": {
+   "file": "colour-2ft.webp",
+   "px_ft": 2,
+   "w": 3664,
+   "h": 3274
+  },
+  "target": "ground-colour/out/clean-lit.webp: this colour under the 3D site's midday light",
+  "ktx2": {
+   "quality": 128,
+   "farScale": 0.5,
+   "preview": "colour-preview.jpg",
+   "made": "2026-12-14T01:55:04.881Z",
+   "about": "tools/bombay-ktx2.mjs: each colour file also as <name>.ktx2 (ETC1S, mipmaps, flipped)"
+  }
+ },
+ "height": {
+  "file": "height-plane.bin",
+  "px_ft": 4,
+  "w": 1832,
+  "h": 1637,
+  "type": "uint16 little-endian",
+  "lo_ft": -250,
+  "step_ft": 0.01,
+  "ref_ft": -227.13,
+  "min_ft": -249.43,
+  "max_ft": -174.01,
+  "about": "height_ft = lo_ft + v·step_ft (ft NAVD88); viewer y = (height_ft − ref_ft)·0.3048. Samples at each 4 ft block's centre. The 2021 lidar; the beach dried since, from Sentinel-2 waterlines; under the sea, 2% down from the shore to 8 ft under (guessed); 0.9% of the land from the nearest known (no lidar ground)",
+  "coding": "plane",
+  "codingAbout": "tools/bombay-ground.mjs: d = (v − (left + up − upleft)) mod 2^16, low bytes then high bytes"
+ },
+ "sea": {
+  "level_ft": -241.43,
+  "day": "2026-05-17",
+  "about": "the sea's level the day of the photo (tools/shore.py, the gage + the photo's own waterline): where the colour shows water"
+ },
+ "surface": {
+  "file": "surface.png",
+  "px_ft": 4,
+  "w": 1832,
+  "h": 1637,
+  "ids": {
+   "0": {
+    "id": "lot",
+    "about": "the county lots (each its own: lots.json)",
+    "rgb": [
+     226,
+     160,
+     90
+    ]
+   },
+   "1": {
+    "id": "asphalt",
+    "about": "asphalt (roads.png)",
+    "rgb": [
+     70,
+     70,
+     78
+    ]
+   },
+   "2": {
+    "id": "paved",
+    "about": "paving outside the roads data: parking lots, aprons (gray in the photo, dark to the 2021 lidar)",
+    "rgb": [
+     120,
+     95,
+     130
+    ]
+   },
+   "3": {
+    "id": "roadbed",
+    "about": "graded dirt each side of the asphalt (roads.png)",
+    "rgb": [
+     160,
+     110,
+     70
+    ]
+   },
+   "4": {
+    "id": "verge",
+    "about": "the verge, out to the lot lines (roads.png)",
+    "rgb": [
+     215,
+     200,
+     110
+    ]
+   },
+   "5": {
+    "id": "open",
+    "about": "open desert and everything else",
+    "rgb": [
+     236,
+     226,
+     204
+    ]
+   },
+   "6": {
+    "id": "rail",
+    "about": "the railroad's bed: ballast and ties on its embankment (surround.json's measured line)",
+    "rgb": [
+     105,
+     100,
+     95
+    ]
+   },
+   "7": {
+    "id": "berm",
+    "about": "levee faces (the lidar's slopes beside the levee's roads) and dikes (ridges elsewhere)",
+    "rgb": [
+     150,
+     90,
+     160
+    ]
+   },
+   "8": {
+    "id": "lakebed",
+    "about": "the old sea floor, dry: under the sea at its 1995 high, out of it by 2024",
+    "rgb": [
+     150,
+     205,
+     225
+    ]
+   },
+   "9": {
+    "id": "crust",
+    "about": "salt crust and shell on the old sea floor: white, without colour",
+    "rgb": [
+     120,
+     235,
+     215
+    ]
+   },
+   "10": {
+    "id": "wet",
+    "about": "wet sand and mud at the water's edge",
+    "rgb": [
+     60,
+     130,
+     170
+    ]
+   },
+   "11": {
+    "id": "water",
+    "about": "the sea",
+    "rgb": [
+     40,
+     90,
+     150
+    ]
+   }
+  }
+ },
+ "filled": {
+  "file": "filled.png",
+  "px_ft": 2,
+  "w": 3664,
+  "h": 3274,
+  "share": 0.105,
+  "about": "white: ground the photo doesn't show (under a house, a car, a tree, a shadow), filled: its colour from the ground round about, its grain copied from real ground of the same surface nearby or, where it saw in, from NAIP 2024. Plausible, not measured"
+ },
+ "spawn": {
+  "map_ft": [
+   297.6,
+   756.8
+  ],
+  "heading_deg": 0,
+  "about": "on the middle of the street nearest the town's middle; heading from north, clockwise, along the street",
+  "height_ft": -221,
+  "viewer_m": [
+   61.143,
+   1.868,
+   -216.805
+  ]
+ },
+ "files": [
+  "colour-1ft/r0c0.webp",
+  "colour-1ft/r0c1.webp",
+  "colour-1ft/r0c2.webp",
+  "colour-1ft/r0c3.webp",
+  "colour-1ft/r1c0.webp",
+  "colour-1ft/r1c1.webp",
+  "colour-1ft/r1c2.webp",
+  "colour-1ft/r1c3.webp",
+  "colour-1ft/r2c0.webp",
+  "colour-1ft/r2c1.webp",
+  "colour-1ft/r2c2.webp",
+  "colour-1ft/r2c3.webp",
+  "colour-1ft/r3c0.webp",
+  "colour-1ft/r3c1.webp",
+  "colour-1ft/r3c2.webp",
+  "colour-1ft/r3c3.webp",
+  "colour-2ft.webp",
+  "filled.png",
+  "foundations.json",
+  "height.bin",
+  "surface.png"
+ ],
+ "sources": [
+  "NAIP 2026 (USDA, 30 cm, 17 May 2026)",
+  "NAIP 2024 (grain in 2026's holes)",
+  "Sentinel-2 L2A (ESA Copernicus; the colour, and the waterlines under the beach)",
+  "USGS 3DEP lidar 2021 (the heights)",
+  "USGS gage 10254005 (the sea's level)",
+  "the Lab's surfaces: county lots, roads.png, OpenStreetMap"
+ ],
+ "bytes": 9049634
+}

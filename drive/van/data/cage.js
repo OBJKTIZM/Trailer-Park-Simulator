@@ -1,0 +1,1 @@
+const e={above:1.3,yield:.12,crush:.5,tiers:["roof","shape","panel"],from:-.5};function n(r){const s=r.nodes,t=r.edges.map(o=>e.tiers.includes(o.tier)&&Math.min(s[o.a].y,s[o.b].y)>e.above?{...o,roof:{yield:e.yield,crush:e.crush}}:o);return{...r,edges:t,roofLoad:e}}export{e as ROOF,n as tuneCage};

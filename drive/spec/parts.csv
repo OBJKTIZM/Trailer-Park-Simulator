@@ -1,0 +1,50 @@
+id,group,builder,material,"attach (type:name@anchor:break/yield, N·s per 1/120 s step)",states,mass_kg,lod,notes
+shell,body,loft from section tables; cut at every opening,paint,cage (embedded),dent > crease > torn seam,,near/mid/far proxy,one mesh per panel zone is fine; 40-60k verts with all panels
+inner_shell,body,offset of shell + floor + closed wheel tubs + inner walls + roof bows + B-pillar,paint(inner),cage,follows cage,,near,own texture; never the outside paint
+jamb_*,body,7 cm strip around every opening + seal,paint(inner)/trim(rubber),cage,follows cage,,near,one per door/hood/rear/windshield
+front_face,body,section at grille face with grille + lamp pockets cut,paint,cage,crease (grille push-in),,near/mid,
+cowl_grille,body,relief strip below windshield,trim(plastic),cage,follows cage,,near,
+gutter_L/R,trim,sweep along shoulder,paint,cage,follows cage,,near,V1 did not follow dents
+arch_lip_FL/FR,trim,rolled lip ring,paint,cage,follows cage,,near,
+flare_RL/RR,trim,ring strip,trim(plastic),clip:front@flare_front:5/3; clip:rear@flare_rear:5/3,ok > hanging > off,1.5,near,"thresholds scaled by the mass rule, untested"
+wing_FL/FR,body,front fender panels of the shell (bolted on T1N),paint,bolt x4@wing_*:18/11,dent > crease > hanging > off,6,near/mid,"../factory/SPEC.md §2: bolted wings; thresholds scaled by the mass rule, untested"
+hood,panel,patch of shell surface + inner skin + pad,paint + paint(inner),hinge:L@hood_hinge_L:150/60; hinge:R@hood_hinge_R:150/60; latch@hood_latch:15; last hinge 100,shut > popped (flaps) > bent hinge > hanging one hinge > off,18,near/mid,flap V1: 16-27° at 20 mph to 54-122° at 50 mph; bangs windshield on boost; thresholds tested in Jolt (research/JOINTS.md)
+hood_badge,trim,rounded box,trim(chrome),clip@hood_badge:1/0.6,ok > off,0.1,near,"rides hood; thresholds scaled by the mass rule, untested"
+hood_vent,trim,patch,trim(plastic),cage via hood,follows,,near,
+door_L,panel,door patch + inner card + window frame,paint + interior,hinge:upper@doorL_hinge_up:260/200; hinge:lower@doorL_hinge_lo:260/200; latch@doorL_latch:25; last hinge 150,shut > ajar > swinging > bent hinge > hanging one hinge > off,30,near/mid,opens 1.2 rad by key; carries window + mirror + handle; thresholds tested in Jolt (research/JOINTS.md)
+door_R,panel,as door_L,paint + interior,as door_L,as door_L,30,near/mid,
+slide,panel,door patch + inner card,paint + paint(inner),track:top@slide_top:300/230; track:mid@slide_mid:300/230; roller:bottom@slide_bottom:300/230; latch@slide_latch:30,shut > open on track > off top track (hangs on bottom roller) > off,35,near/mid,"opens out 7.5 cm then back 0.98 m along the track; thresholds scaled from door_L by mass, untested"
+rear_L,panel,rear door + inner frame (lightening holes; latch rods),paint + paint(inner),hinge:upper@rearL_hinge_up:220/170; hinge:lower@rearL_hinge_lo:220/170; stop@rearL_stop:60/40,shut > kicked ajar (boost) > swinging > past stop (270°) > bent > hanging > off,25,near/mid,"opens 180°; boost unlatch ~50%; swing 35-65°; carries plate + lamp bar; thresholds scaled from door_L by mass, untested"
+rear_R,panel,as rear_L,paint + paint(inner),as rear_L + latch@rear_latch:25,as rear_L,25,near/mid,"thresholds scaled from door_L, untested"
+windshield,glass,patch of the opening (laminated),glass,"bond@ws_frame: breaks by frame strain, not impulse (cage-embedded)",ok > star > web + milky > sags > folds out (rim left),12,near/mid,
+win_L/R,glass,door window patch (tempered),glass,cage via door,ok > crack > craze > crumbles to cubes (rim left),4,near/mid,
+rear_win_L/R,glass,rear door window (tempered) [decide D8],glass,cage via rear door,as win_L,3,near/mid,V1 painted them on
+mirror_L/R,trim,housing + glass + 2 arms,trim(plastic) + glass(mirror),bolt@mirror_*:25/15; wire@mirror_*_cable:5/3,ok > folded > glass cracked > hanging on cable > off,1.2,near/mid,on the door; thresholds tested in Jolt (research/JOINTS.md)
+headlight_L/R,lamp,lens band + reflector bowl + bulb,trim(chrome/emissive) + glass(lens),clip x3@head_*:3/1.8; wire@head_*_wire:6/3.6,ok > lens cracked > lens shattered (bowl and bulb show) > housing loose > hanging on wire > off,1.5,near/mid,own material each so one can be lit and one smashed; thresholds tested in Jolt (research/JOINTS.md)
+repeater_L/R,lamp,small amber lens,trim(emissive),clip@rep_*:0.5/0.3,ok > cracked > off,0.05,near,"thresholds scaled by the mass rule, untested"
+tail_L/R,lamp,band wrapping the rear corner; 4 sections,trim(emissive),clip x2@tail_*:3.5/2.1,ok > cracked > shattered > off,1,near/mid,"sections: tail/brake/indicator/reverse; driver-side sockets broken on the real van; thresholds scaled by the mass rule, untested"
+brake3,lamp,3rd brake lamp,trim(emissive),clip@brake3:1.4/0.8,ok > off,0.2,near,"V1 never lit; thresholds scaled by the mass rule, untested"
+grille,front,slats + chrome U + bar + crosshair,trim(plastic/chrome),clip x4@grille_*:3.5/2.1,ok > pushed in (crease) > cracked > off,2,near/mid,"thresholds scaled by the mass rule, untested"
+bumper_F,front,sweep (grey plastic) + intakes + plate,trim(plastic),bolt:L@bumperF_L:25/15; bolt:R@bumperF_R:25/15; clip:mid@bumperF_mid:20/12; last bolt 25/15,ok > accordion crease > one end free (drags + sparks) > off,9,near/mid,unpainted grey on the real van; thresholds tested in Jolt (research/JOINTS.md)
+bumper_R,rear,sweep (grey plastic),trim(plastic),bolt:L@bumperR_L:25/15; bolt:R@bumperR_R:25/15,as bumper_F,8,near/mid,"thresholds as bumper_F, untested"
+step,rear,tread + ribs + brackets,trim(steel),bolt x2@step_*:42/25,ok > bent > hanging > off,7,near/mid,"past the bumper; 0.11 m; thresholds scaled by the mass rule, untested"
+plate_F/R,trim,plate,trim (plate atlas),screw@plate_*:2/1.2,ok > bent > off,0.3,near,"Salton Sea / BB 2004; thresholds scaled by the mass rule, untested"
+antenna,trim,thin cylinder,trim(steel),bolt@antenna:0.7/0.4,ok > bent > off,0.1,near,"thresholds scaled by the mass rule, untested"
+wiper_L/R,trim,arm + blade,trim(steel/rubber),pivot@wiper_*:3/1.8,ok > bent > off,0.4,near,"parked; sweep optional; thresholds scaled by the mass rule, untested"
+mudflap_FL/FR/RL/RR,trim,flexible plane,trim(rubber),bolt x2@flap_*:2/1.2,ok > hanging one bolt > off,0.5,near,"left front pre-crooked (V1); rear flaps exist (../factory/SPEC.md §6); thresholds scaled by the mass rule, untested"
+fuel_door,trim,small patch,paint,hinge@fuel:1/0.6,ok > open > off,0.1,near,"side [decide D8]; thresholds scaled by the mass rule, untested"
+wheel_FL/FR/RL/RR,running,tyre loft with tread + steel wheel + hub + disc + caliper,trim(rubber/steel),"hub@wheel_*: from the wheel hit impulse in kN·s, not a joint: bent ≥ 2.5, flat ≥ 3.0 (half the time), off ≥ 7 (proto: kerb 3.3, boulder 8.4)",ok > flat > bent (camber + wobble) > off (rolls away; hub sparks),30,near/mid/far,RL rim rusted gold; centre cap on the passenger side; thresholds research/CAGE-PROTOTYPE.md
+spare,running,tyre + wheel,trim(rubber/steel),strap@spare:300/180,ok > loose > off,25,near,"underslung behind the rear axle, flat (owner D8, 2026-12-12); thresholds scaled by the mass rule, untested"
+axle_F/R,running,beam + springs (leaf at rear),trim(steel),cage (rails),ok > bent (steering pull),,near,../factory/SPEC.md §3
+exhaust,running,pipe + muffler + tip,trim(steel),hanger x3@exh_*:40/24,ok > hanging (drags + sparks) > off,10,near,"tip side [decide D8]; thresholds scaled by the mass rule, untested"
+fuel_tank,running,box,trim(steel),strap x2@tank_*: never comes off,ok > dented,,near,
+seat_driver/seat_pass,interior,lofted cushion + back + bolsters + piping + headrest,interior(fabric),cage (cab floor),follows cage,,near,quilted fabric normal; bench on the passenger side? [decide D8]
+dash,interior,dash + cluster hood + vents + glovebox + centre stack,interior(plastic),cage,follows cage,,near,
+steering,interior,rim + spokes + column,interior(plastic),cage,turns with steering,,near,V1 static torus
+door_cards,interior,inside of the cab doors,interior(plastic),cage via door,follows,,near,
+headliner,interior,cab roof inside,interior(fabric),cage,follows,,near,
+cargo_lining,interior,plywood panels (not across the slider),interior(ply),cage,follows cage,,near,"V1 ""linings"""
+cargo_props,interior,bed + blanket + pillow + shelf + jug + tins + box + toolbox,interior(various),cage,follows cage,,near,
+cargo_spill,interior,parcels + papers + cans + bottle (instanced),interior(paper/card),free,spills from open rear,,near,V1 cargo.js
+engine_bay,engine,V1 layout (OM612 + belt + fan + radiator + turbo + booster + battery + tanks + air box + hoses),trim(various) + bay,cage (front),chars with the burn channel,,near (hood open) / block (hood shut) / none,32k tris in V1; budget near 20k
+battery,engine,box + terminals,trim,cage,ok > arcing > dead,,near,anchors: battery terminals

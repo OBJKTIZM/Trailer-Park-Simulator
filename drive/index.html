@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bombay Beach: drive</title>
+<meta name="description" content="Drive a beaten-up 2004 Sprinter van around Bombay Beach, California, built from the town's lidar and aerial photos.">
+<style>
+  html, body { margin: 0; height: 100%; background: #cfd9e0; font: 13px/1.35 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { display: block; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; background: #cfd9e0; font-size: 15px; }
+  #credits { position: fixed; left: 8px; bottom: 6px; z-index: 5; font-size: 10px; color: rgba(0,0,0,.55); pointer-events: auto; }
+  #credits a { color: inherit; }
+  #loadErr { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 50; max-width: min(680px, calc(100% - 20px));
+    padding: 12px 14px; border-radius: 8px; background: #fff3f1; color: #7a1d14; box-shadow: 0 2px 12px rgba(0,0,0,.2); }
+</style>
+<!-- what the first drive needs, fetched at once instead of one after another (PUBLIC.md step 4) -->
+<link rel="preload" href="/data/bombay-ground/ground.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-ground/height-plane.bin" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-ground/surface.png" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-ground/colour-2ft.ktx2" as="fetch" crossorigin>
+<link rel="preload" href="/lib/three-ktx2/libs/basis/basis_transcoder.js" as="fetch" crossorigin>
+<link rel="preload" href="/lib/three-ktx2/libs/basis/basis_transcoder.wasm" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-roads/roads.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-roads/roads.webp" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-roads/roads-tone.webp" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-power/power.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-fences/fences.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-ground/foundations.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-ground/colour-preview.jpg" as="fetch" crossorigin>
+<link rel="preload" href="/lib/jolt/jolt-physics.wasm.wasm" as="fetch" crossorigin>
+<script type="importmap">
+{ "imports": {
+  "three": "/vendor/three/build/three.module.js",
+  "three/webgpu": "/vendor/three/build/three.webgpu.js",
+  "three/tsl": "/vendor/three/build/three.tsl.js",
+  "three/addons/": "/vendor/three/examples/jsm/",
+  "jolt": "/lib/jolt/jolt-physics.wasm.js"
+} }
+</script>
+<link rel="modulepreload" href="/game/drive.js">
+<link rel="modulepreload" href="/bombay/clouds.js">
+<link rel="modulepreload" href="/bombay/draw.js">
+<link rel="modulepreload" href="/bombay/far/glsl.js">
+<link rel="modulepreload" href="/bombay/far/horizon.js">
+<link rel="modulepreload" href="/bombay/far/index.js">
+<link rel="modulepreload" href="/bombay/far/place.js">
+<link rel="modulepreload" href="/bombay/far/surround.js">
+<link rel="modulepreload" href="/bombay/far/towers.js">
+<link rel="modulepreload" href="/bombay/fences.js">
+<link rel="modulepreload" href="/bombay/foundations.js">
+<link rel="modulepreload" href="/bombay/headlamps.js">
+<link rel="modulepreload" href="/bombay/pack.js">
+<link rel="modulepreload" href="/bombay/physics.js">
+<link rel="modulepreload" href="/bombay/polefx.js">
+<link rel="modulepreload" href="/bombay/poles.js">
+<link rel="modulepreload" href="/bombay/power.js">
+<link rel="modulepreload" href="/bombay/roadlook.js">
+<link rel="modulepreload" href="/bombay/roads.js">
+<link rel="modulepreload" href="/bombay/sky/daylight.js">
+<link rel="modulepreload" href="/bombay/sky/model.js">
+<link rel="modulepreload" href="/bombay/sky/sky.js">
+<link rel="modulepreload" href="/bombay/streetlamps.js">
+<link rel="modulepreload" href="/bombay/vanshadow.js">
+<link rel="modulepreload" href="/game/engine.js">
+<link rel="modulepreload" href="/lib/jolt/jolt-physics.wasm.js">
+<link rel="modulepreload" href="/lib/three-ktx2/libs/ktx-parse.module.js">
+<link rel="modulepreload" href="/lib/three-ktx2/libs/zstddec.module.js">
+<link rel="modulepreload" href="/lib/three-ktx2/loaders/KTX2Loader.js">
+<link rel="modulepreload" href="/lib/three-ktx2/math/ColorSpaces.js">
+<link rel="modulepreload" href="/lib/three-ktx2/utils/WorkerPool.js">
+<link rel="modulepreload" href="/van/batch.js">
+<link rel="modulepreload" href="/van/build/bay.js">
+<link rel="modulepreload" href="/van/build/chassis.js">
+<link rel="modulepreload" href="/van/build/geo.js">
+<link rel="modulepreload" href="/van/build/interior.js">
+<link rel="modulepreload" href="/van/build/layout.js">
+<link rel="modulepreload" href="/van/build/loft.js">
+<link rel="modulepreload" href="/van/build/masks.js">
+<link rel="modulepreload" href="/van/build/panels.js">
+<link rel="modulepreload" href="/van/build/patch.js">
+<link rel="modulepreload" href="/van/build/shell.js">
+<link rel="modulepreload" href="/van/build/trim.js">
+<link rel="modulepreload" href="/van/build/wheels.js">
+<link rel="modulepreload" href="/van/burn.js">
+<link rel="modulepreload" href="/van/bus.js">
+<link rel="modulepreload" href="/van/cage.js">
+<link rel="modulepreload" href="/van/crush.js">
+<link rel="modulepreload" href="/van/data/cage.js">
+<link rel="modulepreload" href="/van/data/graffiti.js">
+<link rel="modulepreload" href="/van/data/load.js">
+<link rel="modulepreload" href="/van/data/overrides.js">
+<link rel="modulepreload" href="/van/data/parts.js">
+<link rel="modulepreload" href="/van/data/slots.js">
+<link rel="modulepreload" href="/van/drive.js">
+<link rel="modulepreload" href="/van/engine.js">
+<link rel="modulepreload" href="/van/fx.js">
+<link rel="modulepreload" href="/van/fx/bits.js">
+<link rel="modulepreload" href="/van/fx/particles.js">
+<link rel="modulepreload" href="/van/fx/sheets.js">
+<link rel="modulepreload" href="/van/fx/tracks.js">
+<link rel="modulepreload" href="/van/glass.js">
+<link rel="modulepreload" href="/van/ground.js">
+<link rel="modulepreload" href="/van/horn.js">
+<link rel="modulepreload" href="/van/index.js">
+<link rel="modulepreload" href="/van/input.js">
+<link rel="modulepreload" href="/van/kick.js">
+<link rel="modulepreload" href="/van/lights.js">
+<link rel="modulepreload" href="/van/material.js">
+<link rel="modulepreload" href="/van/paint/bold.js">
+<link rel="modulepreload" href="/van/paint/cracks.js">
+<link rel="modulepreload" href="/van/paint/graffiti.js">
+<link rel="modulepreload" href="/van/paint/grain.js">
+<link rel="modulepreload" href="/van/paint/letters.js">
+<link rel="modulepreload" href="/van/paint/plate.js">
+<link rel="modulepreload" href="/van/paint/pressings.js">
+<link rel="modulepreload" href="/van/paint/roofribs.js">
+<link rel="modulepreload" href="/van/paint/state.js">
+<link rel="modulepreload" href="/van/paint/tyre.js">
+<link rel="modulepreload" href="/van/parts.js">
+<link rel="modulepreload" href="/van/repair.js">
+<link rel="modulepreload" href="/van/rng.js">
+<link rel="modulepreload" href="/van/sound.js">
+<link rel="modulepreload" href="/van/sound/synth.js">
+<link rel="modulepreload" href="/van/surface.js">
+<link rel="modulepreload" href="/van/view/chase.js">
+<link rel="modulepreload" href="/van/view/damage.js">
+<link rel="modulepreload" href="/van/view/icons.js">
+<link rel="modulepreload" href="/van/view/minimap.js">
+<link rel="modulepreload" href="/van/view/ui.js">
+<link rel="modulepreload" href="/van/view/vanmap.js">
+<link rel="modulepreload" href="/van/wheels.js">
+<link rel="modulepreload" href="/van/world.js">
+<link rel="modulepreload" href="/van/wreck.js">
+<link rel="modulepreload" href="/vendor/three/build/three.core.js">
+<link rel="modulepreload" href="/vendor/three/build/three.module.js">
+<link rel="modulepreload" href="/vendor/three/build/three.tsl.js">
+<link rel="modulepreload" href="/vendor/three/build/three.webgpu.js">
+<link rel="modulepreload" href="/vendor/three/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="/vendor/three/examples/jsm/tsl/WebGLNodesHandler.js">
+<link rel="modulepreload" href="/vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+</head>
+<body>
+<div id="loading"><span>Loading…</span></div>
+<div id="credits">Ground: USDA NAIP, USGS 3DEP lidar · Streets: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Terrain: AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED2010, ETOPO1)</div>
+<div id="loadErr" hidden><b>Something went wrong.</b> <span id="loadErrMsg"></span> <button onclick="location.reload()">Reload</button></div>
+<script>
+  (() => {
+    const show = e => {
+      const m = e && (e.message || (e.reason && (e.reason.message || String(e.reason)))) || 'unknown error';
+      if (/ResizeObserver/.test(m)) return;
+      document.getElementById('loadErrMsg').textContent = m;
+      document.getElementById('loadErr').hidden = false;
+    };
+    addEventListener('error', show);
+    addEventListener('unhandledrejection', show);
+  })();
+</script>
+<script type="module" src="/game/drive.js"></script>
+</body>
+</html>

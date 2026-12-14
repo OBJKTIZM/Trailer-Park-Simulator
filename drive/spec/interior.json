@@ -1,0 +1,287 @@
+{
+ "frame": "metres; +X passenger side, +Y up, +Z back; origin on the ground under the front axle centre (same as anchors.csv and shape.json). Empty-van body pose.",
+ "version": "interior 0.1 (2026-12-10)",
+ "readme": "../research/INTERIOR.md (sources, confidence, method). Codes in 'src': MB12 = Mercedes Aufbaurichtlinien 2004 p.12 side drawing 903.662, measured with a metric grid (body offset +0.10 m, see INTERIOR.md); MB86/MB131 = same PDF; D05/D06 = Dodge US brochures 2005/2006; ISC = iSeeCars SAE interior dims (2004/2005 2500 cargo 118 in); PH1/PH2 = photos (INTERIOR.md); est = estimate, method in INTERIOR.md.",
+ "conventions": {
+  "rrect": "rounded rectangle in the section plane: half width hw, height h (bottom to top), corner radius r; centred on the station's x, from y=bottom to y=bottom+h",
+  "bolster": "a seat section is an rrect whose top edge (cushion) or front edge (backrest) is lifted by 'bl' over the outer 'bw' of each side, eased with a smoothstep; the middle insert stays flat. Piping: a 0.008 m tube along the bolster crest and round the outer rim",
+  "seatLocal": "seat parts are in a seat frame: origin at that seat's H-point, axes parallel to the van frame. dz forward is negative (toward the dash), as in the van frame",
+  "backrestAxis": "backrest stations lie along an axis that starts at 'origin' (seat frame) and leans back (toward +Z) by 'rakeDeg' from vertical; 's' is distance along that axis; each section is perpendicular to it; 'mid' is the offset of the section centre from the axis, forward negative",
+  "dashProfile": "each dash station is a polyline [z, y] at that x, from the windshield contact (first point; clip or project it onto the inner glass) over the top and down the face toward the floor. Loft between stations; the 'glass' point may move to wherever the glass really is in the built body",
+  "triangles": "seat ~2-4k each (cushion 9 stations x 28 around, backrest 9 x 28, headrest 5 x 20, box, belt); dash ~3-5k; wheel ~1.5k"
+ },
+ "anchorsProposed": {
+  "note": "corrections to anchors.csv proposed by this research; not applied. Old value in 'was'",
+  "cab_floor": { "p": [0, 0.70, 0.80], "was": [0, 0.56, 0.80], "src": "MB12 est", "conf": "medium-low", "note": "seat-box foot in MB12 sits ~0.06-0.10 above the cargo-floor line; cargo floor stays 0.66 (F). Range 0.66-0.75" },
+  "seat_hpoint_L": { "p": [-0.48, 1.13, 0.84], "was": [-0.48, 1.00, 0.86], "src": "MB12 + ISC headroom", "conf": "medium", "note": "mid track; H30 (H-point over heel) 0.43" },
+  "seat_hpoint_R": { "p": [0.48, 1.13, 0.84], "was": [0.48, 1.00, 0.86], "src": "MB12 + ISC", "conf": "medium" },
+  "steering_centre": { "p": [-0.48, 1.51, 0.45], "was": [-0.48, 1.36, 0.455], "src": "MB12", "conf": "medium", "note": "rim plane 45 deg from vertical, column axis 45 deg above horizontal (the old note '25 deg from vertical' is too upright for this van)" },
+  "eye_driver": { "p": [-0.48, 1.82, 0.85], "was": [-0.48, 1.72, 0.74], "src": "est", "conf": "low", "note": "H-point + 0.69 up (50th pct male, upright van seat)" },
+  "dome_lamp_cab": { "p": [0, 2.20, 1.00], "was": [0, 2.27, 1.00], "src": "est from ISC headroom", "conf": "low", "note": "on the headliner, which is ~0.12 under the outer roof here" },
+  "new": {
+   "seat_box_L": { "p": [-0.48, 0.70, 0.875], "note": "box footprint centre on the floor; bolts to the rail near Z 0.94 (MB131 x = 940)" },
+   "seat_box_R": { "p": [0.48, 0.70, 0.875] },
+   "belt_reel_L": { "p": [-0.855, 0.82, 1.17], "note": "foot of the B-pillar trim" },
+   "belt_reel_R": { "p": [0.855, 0.82, 1.17] },
+   "belt_dring_L": { "p": [-0.845, 1.90, 1.15], "note": "upper anchor, height-adjustable +-0.04" },
+   "belt_dring_R": { "p": [0.845, 1.90, 1.15] },
+   "pedal_accel": { "p": [-0.37, 0.84, 0.09] },
+   "pedal_brake": { "p": [-0.53, 0.90, 0.14] },
+   "heel_point": { "p": [-0.40, 0.70, 0.22], "note": "from ISC legroom 37.9 in (L34): H-point to ankle 0.709" },
+   "shifter_knob": { "p": [-0.05, 1.20, 0.35] },
+   "handbrake_pivot": { "p": [-0.79, 0.76, 0.60], "note": "lever between the driver seat and the door, to confirm (D8)" }
+  }
+ },
+ "cab": {
+  "insideHalfWidth": { "hip": 0.820, "shoulder": 0.857, "src": "ISC hip room 64.5-64.7 in, shoulder room 67.5 in", "conf": "high (published), as door-card faces" },
+  "headroomSAE": { "in": 46.7, "m": 1.186, "src": "ISC (H61, includes 0.102 m allowance)", "use": "headliner ~1.08 above the H-point along a line 8 deg back from vertical" },
+  "legroomSAE": { "in": 37.9, "m": 0.963, "src": "ISC (L34 = H-point to ankle + 0.254)" },
+  "floor": { "y": 0.70, "mat": "black ribbed rubber, 0.006 thick, standard (D06 'floor covering - rubber, front')", "walkThrough": "flat between the seats; no engine hump in the T1N (engine moved 0.29 m forward vs T1); the lower centre stack meets the floor ahead of the seats", "conf": "medium-low (height); high (flat walk-through, PH2/PH3)" }
+ },
+ "seats": {
+  "type": {
+   "driver": "bucket, cloth, reclining, on a steel seat box; airbag control unit and ESP yaw sensor inside the box, right side (MB86); optional 12 V socket on the box (D06)",
+   "passenger": "bucket with a storage bin in its box (D06 standard, 'storage bin - front passenger seat'); second battery option goes in this box (MB131, code E28). Variants: 2-seat passenger bench (EU option, not in the D06 US list) or a jump seat when the factory partition with sliding door is fitted (D06). D8: confirm",
+   "fabric": "Santos cloth, Gray (D05 'standard on all models')",
+   "src": "D05, D06, MB86, MB131", "conf": "high"
+  },
+  "placement": {
+   "driverX": -0.48, "passengerX": 0.48,
+   "hpointY": 1.13, "hpointZ": 0.84,
+   "trackTravel": 0.18, "trackNote": "est; H-point given at mid track, moves along Z only",
+   "reclineDeg": [0, 40], "note": "x from anchors (aligned with the wheel); y, z from MB12"
+  },
+  "box": {
+   "frame": "seatLocal",
+   "foot": { "dz0": -0.220, "dz1": 0.290, "dy": -0.430 },
+   "top": { "dz0": -0.250, "dz1": 0.290, "dy": -0.247 },
+   "halfWidth": 0.230,
+   "frontLeansForward": true,
+   "cornerR": 0.015,
+   "material": "painted steel, body colour or black; driver box has a vent slot on its right side",
+   "src": "MB12 (Z, heights), PH parts diagram (shape), est (width)", "conf": "medium"
+  },
+  "runners": {
+   "frame": "seatLocal",
+   "rails": [{ "dx": -0.17 }, { "dx": 0.17 }],
+   "dz0": -0.280, "dz1": 0.200, "dy0": -0.247, "dy1": -0.193, "railHalfWidth": 0.020,
+   "panFrame": { "dz0": -0.265, "dz1": 0.175, "dy0": -0.193, "dy1": -0.133, "halfWidth": 0.225 },
+   "leverBar": { "dz": -0.290, "dy": -0.200, "halfSpan": 0.15, "r": 0.008, "note": "fore-aft release bar under the front edge" },
+   "reclineKnob": { "side": "outboard", "dz": 0.140, "dy": -0.050, "r": 0.035, "len": 0.020 },
+   "src": "MB12, est", "conf": "medium-low"
+  },
+  "cushion": {
+   "frame": "seatLocal; stations along dz; 'top' = centre-insert top (dy), 'bot' = underside (dy); section = rrect hw, r, plus bolster bl over bw",
+   "stations": [
+    { "dz": -0.300, "top": -0.020, "bot": -0.100, "hw": 0.235, "r": 0.035, "bl": 0.000, "bw": 0.060 },
+    { "dz": -0.290, "top": 0.004,  "bot": -0.110, "hw": 0.250, "r": 0.045, "bl": 0.004, "bw": 0.065 },
+    { "dz": -0.260, "top": 0.012,  "bot": -0.113, "hw": 0.256, "r": 0.040, "bl": 0.008, "bw": 0.070 },
+    { "dz": -0.200, "top": 0.008,  "bot": -0.113, "hw": 0.258, "r": 0.036, "bl": 0.016, "bw": 0.072 },
+    { "dz": -0.120, "top": -0.006, "bot": -0.112, "hw": 0.258, "r": 0.035, "bl": 0.028, "bw": 0.075 },
+    { "dz": -0.040, "top": -0.022, "bot": -0.112, "hw": 0.257, "r": 0.035, "bl": 0.038, "bw": 0.078 },
+    { "dz": 0.040,  "top": -0.040, "bot": -0.117, "hw": 0.255, "r": 0.034, "bl": 0.045, "bw": 0.078 },
+    { "dz": 0.100,  "top": -0.053, "bot": -0.124, "hw": 0.250, "r": 0.032, "bl": 0.048, "bw": 0.075 },
+    { "dz": 0.150,  "top": -0.062, "bot": -0.130, "hw": 0.240, "r": 0.030, "bl": 0.040, "bw": 0.070 }
+   ],
+   "quilt": { "insertHalfWidth": 0.170, "channels": "3 shallow fore-aft seams in the insert, 0.004 deep", "pattern": "fine woven grey, normal map" },
+   "src": "MB12 (front edge Z 0.547, bolster top 1.146, insert surface 1.14 front to 1.07 back, underside 1.025-0.99); est (widths, from cab width and ISC hip room)",
+   "conf": "medium (side profile), low (widths)"
+  },
+  "backrest": {
+   "frame": "seatLocal; backrestAxis",
+   "origin": { "dz": 0.150, "dy": -0.090 },
+   "rakeDeg": 12,
+   "rakeRange": "10-16 deg read from MB12 (front surface ~12, head line ~20)",
+   "stations": [
+    { "s": 0.000, "hw": 0.238, "t": 0.130, "mid": 0.000,  "r": 0.030, "bl": 0.020, "bw": 0.060 },
+    { "s": 0.080, "hw": 0.250, "t": 0.140, "mid": -0.005, "r": 0.035, "bl": 0.035, "bw": 0.070 },
+    { "s": 0.180, "hw": 0.252, "t": 0.145, "mid": -0.010, "r": 0.035, "bl": 0.042, "bw": 0.075, "note": "lumbar" },
+    { "s": 0.300, "hw": 0.250, "t": 0.135, "mid": -0.005, "r": 0.035, "bl": 0.040, "bw": 0.075 },
+    { "s": 0.420, "hw": 0.245, "t": 0.120, "mid": 0.000,  "r": 0.034, "bl": 0.032, "bw": 0.070 },
+    { "s": 0.520, "hw": 0.240, "t": 0.110, "mid": 0.005,  "r": 0.034, "bl": 0.022, "bw": 0.065 },
+    { "s": 0.580, "hw": 0.232, "t": 0.105, "mid": 0.005,  "r": 0.040, "bl": 0.010, "bw": 0.060 },
+    { "s": 0.610, "hw": 0.215, "t": 0.100, "mid": 0.005,  "r": 0.045, "bl": 0.000, "bw": 0.050 },
+    { "s": 0.625, "hw": 0.180, "t": 0.085, "mid": 0.005,  "r": 0.040, "bl": 0.000, "bw": 0.040, "note": "rounded top, closes the loft" }
+   ],
+   "rearPanel": "hard grey plastic shell on the back, 0.004 proud, from s 0.03 to 0.60",
+   "topY": 1.65,
+   "src": "MB12 (shoulder top 1.64-1.65, back near Z 1.06-1.15, i.e. just ahead of the B-pillar at 1.18); est (widths, thickness)",
+   "conf": "medium (height, rake), low (widths)"
+  },
+  "headrest": {
+   "frame": "seatLocal; on the backrest axis",
+   "postS": 0.625, "postDx": [-0.075, 0.075], "postR": 0.006, "postExposed": 0.070, "postMaterial": "chrome or black",
+   "pad": {
+    "centreS": 0.785, "forward": -0.030,
+    "stations": "along its own height, 5 rrects perpendicular to the backrest axis",
+    "rows": [
+     { "u": -0.090, "hw": 0.115, "t": 0.070, "r": 0.030 },
+     { "u": -0.070, "hw": 0.130, "t": 0.090, "r": 0.035 },
+     { "u": 0.000,  "hw": 0.132, "t": 0.095, "r": 0.038 },
+     { "u": 0.070,  "hw": 0.128, "t": 0.088, "r": 0.040 },
+     { "u": 0.090,  "hw": 0.110, "t": 0.065, "r": 0.030 }
+    ]
+   },
+   "topY": 1.88,
+   "src": "MB12 (pad 0.18 tall, Y 1.70-1.88, centre Z ~1.12; posts 0.07 exposed); est (width 0.26)",
+   "conf": "medium (height), low (width)"
+  },
+  "belts": {
+   "webbing": { "width": 0.048, "thick": 0.0015, "colour": "#2b2c2e" },
+   "reel": { "size": [0.060, 0.120, 0.070], "at": "belt_reel_L/R (van frame)" },
+   "dRing": { "size": [0.045, 0.070, 0.015], "at": "belt_dring_L/R (van frame)", "adjusterTrack": 0.080 },
+   "lapAnchor": { "van": [0.800, 0.780, 1.050], "mirrorX": true, "note": "outboard, on the seat box side or sill" },
+   "buckle": { "frame": "seatLocal", "dx": "inboard 0.270", "dz": 0.110, "dy": 0.020, "stalkLen": 0.150, "size": [0.030, 0.075, 0.020] },
+   "stowed": "shoulder belt runs from the D-ring straight down the B-pillar trim to the reel; tongue parked at the lower trim",
+   "src": "est (standard 3-point layout, B-pillar reel; MB86 mentions belt tensioners)", "conf": "low"
+  },
+  "benchVariant": {
+   "use": "only if D8 says the passenger side is a 2-seat bench",
+   "cushionHalfWidth": 0.430, "centreX": 0.440, "backrestHalfWidth": 0.425, "headrests": [0.250, 0.650], "seams": "two seats' worth of inserts, seam at x 0.44",
+   "src": "est (EU option)", "conf": "low"
+  }
+ },
+ "dash": {
+  "frame": "van; stations across x; profile [z, y] per dashProfile",
+  "glassNote": "shape.json puts the windshield's bottom edge at y 1.335 (Z ~ -0.22) on the centre line; the first point of each profile must be clipped onto the inner glass, which curves back toward the ends in plan",
+  "stations": [
+   { "x": -0.870, "role": "driver end, meets door card", "profile": [[-0.150, 1.370], [-0.020, 1.410], [0.040, 1.405], [0.080, 1.360], [0.100, 1.240], [0.140, 1.050], [0.100, 0.960], [-0.050, 0.940]] },
+   { "x": -0.720, "role": "outer vent", "profile": [[-0.170, 1.365], [-0.020, 1.420], [0.050, 1.415], [0.095, 1.360], [0.120, 1.240], [0.180, 1.080], [0.150, 0.980], [-0.100, 0.950]] },
+   { "x": -0.620, "role": "cluster hood edge", "profile": [[-0.180, 1.362], [-0.050, 1.450], [0.080, 1.540], [0.130, 1.545], [0.120, 1.470], [0.140, 1.300], [0.210, 1.120], [0.180, 1.000], [-0.100, 0.960]] },
+   { "x": -0.480, "role": "cluster centre, column", "profile": [[-0.185, 1.360], [-0.050, 1.460], [0.080, 1.560], [0.140, 1.565], [0.125, 1.480], [0.135, 1.300], [0.220, 1.120], [0.190, 1.000], [-0.100, 0.960]] },
+   { "x": -0.320, "role": "cluster hood edge, switches", "profile": [[-0.188, 1.358], [-0.050, 1.450], [0.080, 1.540], [0.130, 1.545], [0.120, 1.470], [0.135, 1.300], [0.215, 1.120], [0.185, 1.000], [-0.100, 0.960]] },
+   { "x": -0.190, "role": "centre vent, driver side", "profile": [[-0.190, 1.357], [-0.020, 1.425], [0.060, 1.425], [0.095, 1.370], [0.110, 1.270], [0.200, 1.120], [0.230, 0.980], [0.200, 0.700]] },
+   { "x": 0.000, "role": "centre stack: top pod (radio), HVAC, shifter, storage, to the floor", "profile": [[-0.190, 1.357], [-0.060, 1.420], [0.020, 1.465], [0.075, 1.462], [0.080, 1.380], [0.110, 1.300], [0.125, 1.220], [0.170, 1.160], [0.270, 1.110], [0.300, 0.980], [0.320, 0.800], [0.300, 0.700]] },
+   { "x": 0.190, "role": "centre vent, passenger side", "profile": [[-0.190, 1.357], [-0.020, 1.425], [0.060, 1.425], [0.095, 1.370], [0.110, 1.270], [0.200, 1.120], [0.230, 0.980], [0.200, 0.700]] },
+   { "x": 0.350, "role": "passenger top tray / airbag lid starts", "profile": [[-0.188, 1.358], [-0.020, 1.425], [0.050, 1.425], [0.085, 1.390], [0.105, 1.300], [0.130, 1.200], [0.140, 1.050], [0.110, 0.960], [-0.100, 0.940]] },
+   { "x": 0.560, "role": "glovebox centre", "profile": [[-0.185, 1.360], [-0.020, 1.425], [0.050, 1.425], [0.085, 1.390], [0.105, 1.300], [0.130, 1.200], [0.140, 1.050], [0.110, 0.960], [-0.100, 0.940]] },
+   { "x": 0.720, "role": "outer vent", "profile": [[-0.170, 1.365], [-0.020, 1.420], [0.050, 1.415], [0.095, 1.360], [0.120, 1.240], [0.150, 1.080], [0.130, 0.980], [-0.100, 0.950]] },
+   { "x": 0.870, "role": "passenger end", "profile": [[-0.150, 1.370], [-0.020, 1.410], [0.040, 1.405], [0.080, 1.360], [0.100, 1.240], [0.130, 1.050], [0.100, 0.960], [-0.050, 0.940]] }
+  ],
+  "footwells": "open under the dash between x -0.86..-0.17 and 0.17..0.86 from y 0.70 up to the dash lower edge; close them with a dark carpet-less firewall panel at Z -0.10..-0.18",
+  "topDetails": {
+   "defrostSlots": { "y": 1.372, "z": -0.140, "slots": [[-0.500, -0.120], [0.120, 0.500]], "slotWidth": 0.012, "count": 6 },
+   "demisterVents": [ { "x": -0.800, "z": -0.050, "size": [0.080, 0.025] }, { "x": 0.800, "z": -0.050, "size": [0.080, 0.025] } ],
+   "topCentreVents": [ { "x": -0.080, "z": -0.020, "size": [0.060, 0.020] }, { "x": 0.080, "z": -0.020, "size": [0.060, 0.020] } ],
+   "cupHolders": { "x": [-0.080, 0.080], "z": 0.040, "y": 1.462, "r": 0.040, "depth": 0.060, "note": "D06 'cup holders - instrument panel, center'; position est" }
+  },
+  "cluster": {
+   "faceCentre": [-0.480, 1.460, 0.105], "faceSize": [0.360, 0.130], "tiltBackDeg": 20,
+   "hood": { "x0": -0.660, "x1": -0.300, "lipY": 1.565, "lipZ": 0.140, "depth": 0.120 },
+   "dials": [ { "dx": -0.115, "r": 0.045, "what": "tach" }, { "dx": 0.000, "r": 0.058, "what": "speedo" }, { "dx": 0.120, "r": 0.040, "what": "fuel / coolant" } ],
+   "src": "PH2 (layout), est (sizes)", "conf": "low-medium"
+  },
+  "vents": [
+   { "id": "outer_L", "shape": "oval", "x": -0.780, "y": 1.320, "z": 0.105, "w": 0.075, "h": 0.115, "louvres": "4 horizontal, ring bezel" },
+   { "id": "centre_L", "shape": "rounded trapezoid, wider at top", "x": -0.190, "y": 1.320, "z": 0.105, "w": 0.105, "h": 0.120, "r": 0.025, "louvres": "6 horizontal + thumbwheel below" },
+   { "id": "centre_R", "shape": "rounded trapezoid, wider at top", "x": 0.190, "y": 1.320, "z": 0.105, "w": 0.105, "h": 0.120, "r": 0.025, "louvres": "6 horizontal + thumbwheel below" },
+   { "id": "outer_R", "shape": "oval", "x": 0.780, "y": 1.320, "z": 0.105, "w": 0.075, "h": 0.115, "louvres": "4 horizontal, ring bezel" }
+  ],
+  "ventsSrc": "PH1, PH2 (shapes; the outer vents are ovals, not circles); est (sizes)",
+  "centreStack": {
+   "halfWidth": { "top": 0.150, "hvac": 0.150, "shifter": 0.140, "foot": 0.160 },
+   "radioPod": { "y": 1.410, "z": 0.078, "slot": [0.180, 0.050], "hoodY": 1.465, "note": "hooded DIN radio at the top of the stack (PH1)" },
+   "hvacKnobs": { "y": 1.250, "z": 0.118, "x": [-0.085, 0.000, 0.085], "r": 0.023, "len": 0.025, "extra": "small rocker switches between knobs" },
+   "switchRow": { "y": 1.180, "z": 0.150, "x0": -0.120, "x1": 0.120, "count": 5, "size": [0.025, 0.035] },
+   "ashtrayOrBin": { "y": 0.960, "z": 0.300, "size": [0.220, 0.060] },
+   "drawer": { "y": 0.820, "z": 0.318, "size": [0.230, 0.050], "note": "open drawer at the foot of the stack (PH1)" },
+   "powerOutlet": { "x": 0.090, "y": 0.960, "z": 0.300, "r": 0.012, "note": "D06 '12V mounted in IP'" }
+  },
+  "shifter": {
+   "type": "automatic (5-speed W5A580 with the 2.7 CDI, US); gated selector on the dash in the centre stack where the EU manual's joystick lever sits",
+   "pod": { "centre": [-0.050, 1.120, 0.270], "size": [0.110, 0.140], "tiltBackDeg": 35, "gate": "P R N D, with a sideways +/- tip" },
+   "lever": { "len": 0.090, "r": 0.008, "leanBackDeg": 25 },
+   "knob": { "centre": [-0.050, 1.200, 0.350], "size": [0.045, 0.060, 0.050], "shape": "rounded box with a thumb button" },
+   "src": "PH1 (manual T1N lever on the dash, same pod), parts Q&A ('top and bottom bits of the center section on the instrument panel'), est",
+   "conf": "medium"
+  },
+  "glovebox": {
+   "lid": { "x0": 0.330, "x1": 0.780, "y0": 1.060, "y1": 1.250, "z": 0.135, "r": 0.025, "handle": { "x": 0.555, "y": 1.230, "size": [0.080, 0.020] } },
+   "topTray": { "x0": 0.320, "x1": 0.800, "y": 1.420, "z0": -0.050, "z1": 0.040, "depth": 0.080, "note": "open bin on the dash top (PH2); with a passenger airbag the lid sits here instead (D06: airbag deleted only with the partition jump seat)" },
+   "src": "PH2, est", "conf": "low-medium"
+  },
+  "column": {
+   "axisFrom": [-0.480, 1.510, 0.450], "dirDown": [0.000, -0.707, -0.707],
+   "shroud": { "start": 0.060, "end": 0.360, "section": "rrect", "hw": 0.050, "h": 0.110, "r": 0.025 },
+   "stalks": [ { "side": "left", "what": "turn/wiper/lights combi stalk", "len": 0.150 }, { "side": "right", "what": "cruise (if fitted)", "len": 0.080 } ],
+   "ignition": { "at": [-0.330, 1.200, 0.170], "note": "key on the dash right of the column (PH1)" },
+   "tilt": "none on the T1N (fixed column) - est"
+  },
+  "colours": { "upper": "#36393c", "lower": "#45484b", "stackTrim": "#3d4043", "bezels": "#2a2c2e", "texture": "fine grain, roughness 0.8" }
+ },
+ "steeringWheel": {
+  "centre": [-0.480, 1.510, 0.450],
+  "planeDegFromVertical": 45, "topLeansForward": true,
+  "rim": { "outerDiameter": 0.400, "tubeRadius": 0.017, "centreRadius": 0.183, "section": "slightly oval tube, 0.036 wide x 0.032 deep", "segments": [48, 10] },
+  "spokes": {
+   "layout": "4 spokes, angles clockwise from 12 o'clock as the driver sees it",
+   "angles": [95, 150, 210, 265],
+   "width": [0.050, 0.040, 0.040, 0.050], "thick": 0.020, "dish": 0.035,
+   "note": "the two lower spokes meet the hub low and wide; dish = hub face sits 0.035 toward the column from the rim plane"
+  },
+  "hub": { "pad": "rounded rect airbag pad with the star badge", "size": [0.170, 0.140, 0.060], "r": 0.035, "badgeR": 0.022, "offsetDown": 0.010 },
+  "turns": "rotates about the column axis; lock to lock ~3.5 turns (est), so wheel angle = road-wheel steer x ~17",
+  "src": "MB12 (diameter ~0.40, plane angle 45 deg, hub Z 0.45); PH1/PH2 (4-spoke airbag wheel); est (tube, spoke angles)",
+  "conf": "medium (size, angle), low (spokes)",
+  "colour": "#1f2022"
+ },
+ "pedals": {
+  "type": "suspended (hung from a pivot under the dash)",
+  "pivotY": 1.080, "pivotZ": 0.000,
+  "accelerator": { "pad": [-0.370, 0.840, 0.090], "size": [0.060, 0.180, 0.012], "tiltDeg": 35, "note": "hung, long pad" },
+  "brake": { "pad": [-0.530, 0.900, 0.140], "size": [0.110, 0.075, 0.015], "tiltDeg": 25 },
+  "armR": 0.008,
+  "footrest": { "at": [-0.780, 0.760, 0.050], "size": [0.080, 0.200, 0.010], "note": "est" },
+  "src": "ISC legroom (heel point), PH1 (pedal pads), est", "conf": "low-medium"
+ },
+ "handbrake": {
+  "at": "handbrake_pivot (van frame)", "lever": { "len": 0.300, "offDeg": 20, "onDeg": 45, "gripLen": 0.110, "gripR": 0.016 },
+  "note": "T1N lever sits between the driver seat and the door (recollection, to confirm on the van, D8)", "conf": "low"
+ },
+ "doorCards": {
+  "frame": "van, mirrored for the right door; stations up the card at the given y, 'x' = inner face half width; spans the door z0 0.101..z1 1.155 less 0.03 at each end",
+  "stations": [
+   { "y": 0.720, "x": 0.850, "what": "bottom edge" },
+   { "y": 0.760, "x": 0.815, "what": "map pocket face (z 0.20..0.90)" },
+   { "y": 0.920, "x": 0.815, "what": "pocket lip" },
+   { "y": 0.960, "x": 0.840 },
+   { "y": 1.040, "x": 0.790, "what": "armrest (z 0.45..0.95), pull cup at z 0.80" },
+   { "y": 1.110, "x": 0.790 },
+   { "y": 1.140, "x": 0.830 },
+   { "y": 1.380, "x": 0.840, "what": "upper panel" },
+   { "y": 1.400, "x": 0.865, "what": "belt cap / window seal" }
+  ],
+  "innerHandle": { "z": 0.300, "y": 1.220, "size": [0.030, 0.110], "note": "release lever in a recess, forward end of the card" },
+  "lockKnob": { "z": 1.000, "y": 1.390, "r": 0.008, "len": 0.040 },
+  "windowCrank": { "z": 0.600, "y": 1.020, "armLen": 0.090, "note": "manual windows standard; power windows only with the Power Convenience Group (D06)" },
+  "speaker": { "z": 0.250, "y": 0.830, "r": 0.065 },
+  "colour": "#3b3e41",
+  "src": "ISC (hip/shoulder widths), D06 (options), PH2 (card layout), est", "conf": "medium (widths), low (layout)"
+ },
+ "sunVisors": {
+  "hingeY": 1.985, "hingeZ": 0.570,
+  "panel": { "w": 0.420, "h": 0.170, "t": 0.025, "r": 0.040 },
+  "driver": { "x0": -0.800, "x1": -0.380, "pivotX": -0.800, "clipX": -0.360 },
+  "passenger": { "x0": 0.380, "x1": 0.800, "pivotX": 0.800, "clipX": 0.360 },
+  "stowed": "flat on the headliner, swinging back from the hinge line; down = rotated 80 deg",
+  "colour": "#8a8c8b", "src": "est", "conf": "low"
+ },
+ "headliner": {
+  "frame": "van; stations along z: centre y and edge y (at x +-0.85)",
+  "stations": [
+   { "z": 0.530, "yc": 1.985, "ye": 1.960, "what": "windshield header" },
+   { "z": 0.650, "yc": 2.080, "ye": 2.020 },
+   { "z": 0.800, "yc": 2.160, "ye": 2.060 },
+   { "z": 1.000, "yc": 2.210, "ye": 2.080 },
+   { "z": 1.180, "yc": 2.220, "ye": 2.085, "what": "B-pillar; the cargo box behind has the bare roof and bows (V1)" }
+  ],
+  "overheadShelf": { "present": "to confirm (D8)", "z0": 0.540, "z1": 0.760, "y": 1.950, "note": "many T1N cabs have an open storage shelf over the windshield" },
+  "colour": "#8d8f8e",
+  "src": "ISC headroom vs H-point; shape.json roof; est", "conf": "low-medium"
+ },
+ "colours": {
+  "seatCloth": "#55595d", "seatClothDark": "#3e4245", "piping": "#2f3134", "seatShell": "#3a3c3f", "box": "#2b2c2e",
+  "floorMat": "#222324", "beltWebbing": "#2b2c2e",
+  "note": "Santos cloth in Gray (D05); hex values est from PH1-PH3 under daylight; wear: shiny/lighter on the driver's outer bolster and cushion front"
+ }
+}

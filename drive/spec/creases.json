@@ -1,0 +1,88 @@
+{
+ "note": "Crease modes: offset = f(u, v, w) along the panel normal n (outward +) and t (toward the back +), metres. Definitions are the functions in tools/creases.mjs; params here.",
+ "modes": {
+  "hood": {
+   "folds": [
+    {
+     "u": 0.34,
+     "skew": 0.1,
+     "height": 0.085
+    },
+    {
+     "u": 0.63,
+     "skew": -0.06,
+     "height": 0.05
+    }
+   ],
+   "width": 0.16,
+   "edgeHold": 0.55,
+   "wrinkle": {
+    "amp": 0.006,
+    "wavelength": 0.07
+   },
+   "noiseSeed": 11
+  },
+  "bumper": {
+   "pleat": 0.17,
+   "depth": 0.035,
+   "centre": 0,
+   "spread": 0.7,
+   "noiseSeed": 21
+  },
+  "wing": {
+   "wavelength": 0.11,
+   "depth": 0.022,
+   "angle": 0.55,
+   "band": [
+    0.45,
+    1
+   ],
+   "noiseSeed": 31
+  },
+  "grille": {
+   "push": 0.09,
+   "bar": {
+    "v": 0,
+    "width": 0.18,
+    "extra": 0.03
+   }
+  },
+  "door": {
+   "bow": 0.025,
+   "beamV": 0.42,
+   "beamWidth": 0.1,
+   "beamExtra": 0.03,
+   "dent": {
+    "r": 0.18,
+    "depth": 0.06
+   }
+  }
+ },
+ "zones": {
+  "hood": {
+   "links": "hood nodes, front-to-back links",
+   "full": 0.18,
+   "note": "w=0.6 → first fold fully up; the second starts at 0.45"
+  },
+  "bumper": {
+   "links": "bumperF nodes, links along X and to crush tier",
+   "full": 0.25,
+   "note": "centre = where the hit was along X"
+  },
+  "wing": {
+   "links": "wing nodes (per side), front-to-back links",
+   "full": 0.2,
+   "note": "per side"
+  },
+  "grille": {
+   "links": "radSupport nodes to bumperF nodes",
+   "full": 0.3
+  },
+  "door": {
+   "links": "door nodes (per side), links across the door",
+   "full": 0.15,
+   "note": "u0, v0 from the contact point"
+  }
+ },
+ "normalMap": "blend a wrinkle normal map in each zone by the same weight (strength 0.6·w), tiling 8 cm"
+}

@@ -1,0 +1,79 @@
+name,x,y,z,source,note
+wheel_F_L,-0.8255,0.348,0,F,wheel centre; track 1.651
+wheel_F_R,0.8255,0.348,0,F,wheel centre; track 1.651
+wheel_R_L,-0.823,0.348,3,F,wheel centre; track 1.646
+wheel_R_R,0.823,0.348,3,F,wheel centre; track 1.646
+cg_empty,-0.012,0.815,1.218,F,"centre of mass, empty (BBG p.31)"
+bumper_face_F,0,0.5,-0.939,F,
+bumper_face_R,0,0.5,3.95,F,
+step_rear_edge,0,0.42,4.06,F,rear step past the bumper (van photos)
+rear_door_face,0,1.4,3.805,F,
+bumperF_end_L,-0.86,0.5,-0.86,E,bolt points at the bumper ends
+bumperF_end_R,0.86,0.5,-0.86,E,bolt points at the bumper ends
+bumperF_mid,0,0.45,-0.92,E,clip under the plate
+bumperR_end_L,-0.86,0.5,3.92,E,
+bumperR_end_R,0.86,0.5,3.92,E,
+headlight_L,-0.68,0.86,-0.86,V1,lens centre; lamp heights 0.75–0.97
+headlight_R,0.68,0.86,-0.86,V1,lens centre; lamp heights 0.75–0.97
+headlight_wire_L,-0.62,0.8,-0.84,E,"the pocket mouth, just behind the lens: a loose lamp hangs out of its hole on 0.22 m of wire (research/JOINTS.md)"
+headlight_wire_R,0.62,0.8,-0.84,E,"the pocket mouth, just behind the lens: a loose lamp hangs out of its hole on 0.22 m of wire (research/JOINTS.md)"
+tail_L,-0.9,1.05,3.8,V1,"tail lamp band centre, rear corner"
+tail_R,0.9,1.05,3.8,V1,"tail lamp band centre, rear corner"
+brake3,0,2.25,3.8,E,"3rd brake lamp, roof header"
+hood_latch,0,0.93,-0.83,L,
+hood_hinge_L,-0.75,1.2681,-0.285,L,hood hinges at the cowl (lifts at the front)
+hood_hinge_R,0.75,1.2681,-0.285,L,hood hinges at the cowl (lifts at the front)
+hood_seam_vent_L,-0.84,1.1,-0.55,V1,"smoke/flame vents run along the hood-to-wing seams, Z −0.84…−0.30"
+hood_seam_vent_R,0.84,1.1,-0.55,V1,"smoke/flame vents run along the hood-to-wing seams, Z −0.84…−0.30"
+door_hinge_upper_L,-0.9203,1.45,0.101,L,
+door_hinge_upper_R,0.9203,1.45,0.101,L,
+door_hinge_lower_L,-0.9316,0.75,0.101,L,
+door_hinge_lower_R,0.9316,0.75,0.101,L,
+door_latch_L,-0.9627,1.05,1.16,L,on the B pillar
+door_latch_R,0.9627,1.05,1.16,L,on the B pillar
+slide_track_top,0.8719,2.06,2.6,F,"top track under the gutter (3 tracks, MB p.53)"
+slide_track_mid,0.9665,1.05,2.9,F,middle track at the waist behind the opening
+slide_track_bottom,0.8865,0.45,1.8,F,bottom track under the floor
+slide_latch,0.9665,1.05,2.495,L,
+rear_hinge_upper_L,-0.8,1.85,3.84,V1,pivot out past the opening edge and behind the face
+rear_hinge_upper_R,0.8,1.85,3.84,V1,pivot out past the opening edge and behind the face
+rear_hinge_lower_L,-0.8,0.9,3.84,V1,
+rear_hinge_lower_R,0.8,0.9,3.84,V1,
+rear_latch,0,1.4,3.805,E,
+rear_stop_L,-0.82,1.4,3.835,E,door check; breaks to let the door swing to 270°
+rear_stop_R,0.82,1.4,3.835,E,door check; breaks to let the door swing to 270°
+mirror_pivot_L,-0.9316,1.45,0.145,V1,"housing centre 0.98–1.13 m out, 1.38–1.66 m up"
+mirror_pivot_R,0.9316,1.45,0.145,V1,"housing centre 0.98–1.13 m out, 1.38–1.66 m up"
+wiper_pivot_L,-0.3,1.29,-0.26,E,"driver pivot at −0.35, passenger +0.25 on the cowl"
+wiper_pivot_R,0.3,1.29,-0.26,E,"driver pivot at −0.35, passenger +0.25 on the cowl"
+antenna_base,-0.88,1.55,-0.12,E,driver A-pillar base
+tailpipe_tip,-0.45,0.3,3.855,V1,exits behind the rear axle (BBG p.85); side to confirm (D8)
+exhaust_hanger_L,-0.25,0.32,0.908,F,"hangers at Z 0.908, 2.390, 3.510 (only the first listed; use all three)"
+exhaust_hanger_R,0.25,0.32,0.908,F,"hangers at Z 0.908, 2.390, 3.510 (only the first listed; use all three)"
+fuel_filler,-0.9649,0.95,1.37,F,behind the driver door (BBG); side to confirm (D8)
+battery_plus,-0.63,1.06,-0.545,V1,"battery in the bay on the driver-side shelf, as in the owner photos"
+battery_minus,-0.71,1.06,-0.545,V1,
+radiator_centre,0,0.69,-0.76,V1,
+engine_block,0,0.8,-0.35,E,"OM612 inline-5, ~217 kg"
+firewall_centre,0,1,-0.18,E,
+cab_floor,0,0.7,0.8,E,"interior.json (MB12 drawing); 0.66–0.75, to confirm with a tape"
+cargo_floor,0,0.66,2.5,F,level with the rear sill
+seat_hpoint_L,-0.48,1.13,0.84,E,"interior.json: MB12 + SAE headroom, ±0.04; mid track; driver −X"
+seat_hpoint_R,0.48,1.13,0.84,E,"interior.json: MB12 + SAE headroom, ±0.04; mid track; driver −X"
+eye_driver,-0.48,1.82,0.85,E,driver-eye camera: H-point + 0.69
+steering_centre,-0.48,1.51,0.45,E,"interior.json (MB12): rim Ø 0.40, plane 45° from vertical, column 45° above horizontal"
+dome_lamp_cab,0,2.2,1,E,on the headliner; on with any door open
+seat_box_L,-0.48,0.7,0.875,E,footprint centre on the floor; bolts to the rail near Z 0.94 (MB p.131)
+seat_box_R,0.48,0.7,0.875,E,footprint centre on the floor; bolts to the rail near Z 0.94 (MB p.131)
+belt_reel_L,-0.855,0.82,1.17,E,foot of the B-pillar trim
+belt_reel_R,0.855,0.82,1.17,E,foot of the B-pillar trim
+belt_dring_L,-0.845,1.9,1.15,E,upper belt anchor
+belt_dring_R,0.845,1.9,1.15,E,upper belt anchor
+pedal_accel,-0.37,0.84,0.09,E,interior.json
+pedal_brake,-0.53,0.9,0.14,E,interior.json
+heel_point,-0.4,0.7,0.22,E,from SAE legroom 37.9 in
+shifter_knob,-0.05,1.2,0.35,E,automatic selector in the dash centre stack
+handbrake_pivot,-0.79,0.76,0.6,E,"lever between the driver seat and the door, to confirm (D8)"
+dome_lamp_cargo,0,2.3,2.8,V1,
+spare_under,0.06,0.33,3.52,D8,"flat in an underslung cradle behind the rear axle, face down (owner 2026-12-12; the US option, factory §3)"
+chase_target,0,1.2,1.5,E,camera look-at

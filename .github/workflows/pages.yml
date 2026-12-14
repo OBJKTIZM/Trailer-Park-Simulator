@@ -26,11 +26,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # The yard lives at bombay.lol/lots/; the root and old links forward there.
+      # The yard lives at bombay.lol/lots/. The root is Vincent's Van's drive page, built in the Bombay-Lots repo
+      # (vincents-van/tools/publish-drive.mjs copies it into drive/); without drive/, the root forwards to /lots/.
+      # Old links (bombay.lol/map.html and so on) forward to /lots/ through 404.html.
       - run: |
           mkdir -p site/lots
           cp -R dist/. site/lots/
-          cp pages-root/index.html pages-root/404.html site/
+          if [ -f drive/index.html ]; then cp -R drive/. site/; else cp pages-root/index.html site/; fi
+          cp pages-root/404.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

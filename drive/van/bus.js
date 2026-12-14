@@ -1,0 +1,1 @@
+function c(){const n=new Map;return{on(t,o){return(n.get(t)||n.set(t,[]).get(t)).push(o),()=>this.off(t,o)},off(t,o){const f=n.get(t);if(f){const s=f.indexOf(o);s>=0&&f.splice(s,1)}},emit(t,o){const f=n.get(t);if(f)for(const i of[...f])i(o);const s=n.get("*");if(s)for(const i of[...s])i(t,o)}}}export{c as makeBus};
