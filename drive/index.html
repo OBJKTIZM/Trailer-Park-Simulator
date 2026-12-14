@@ -6,9 +6,15 @@
 <title>Bombay Beach: drive</title>
 <meta name="description" content="Drive a beaten-up 2004 Sprinter van around Bombay Beach, California, built from the town's lidar and aerial photos.">
 <style>
-  html, body { margin: 0; height: 100%; background: #cfd9e0; font: 13px/1.35 system-ui, sans-serif; color: #222; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #000; font: 13px/1.35 system-ui, sans-serif; color: #222; overflow: hidden; }
   canvas { display: block; }
-  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; background: #cfd9e0; font-size: 15px; }
+  /* the loading screen (game/boot.js): megabytes in, speed, what it is doing, a thin bar; fades when the drive starts */
+  #loading { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; color: #7a6f62; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #loading .boot-n { color: #e8e2d6; font-size: 30px; font-weight: 500; }
+  #loading .boot-rate, #loading .boot-note { min-height: 1.4em; }
+  #loading .boot-bar { width: min(50%, 320px); height: 2px; background: #222; margin: 8px 0 4px; }
+  #loading .boot-bar i { display: block; height: 100%; width: 0; background: #d9531e; }
   #credits { position: fixed; left: 8px; bottom: 6px; z-index: 5; font-size: 10px; color: rgba(0,0,0,.55); pointer-events: auto; }
   #credits a { color: inherit; }
   #loadErr { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 50; max-width: min(680px, calc(100% - 20px));
@@ -65,6 +71,7 @@
 <link rel="modulepreload" href="/bombay/sky/sky.js">
 <link rel="modulepreload" href="/bombay/streetlamps.js">
 <link rel="modulepreload" href="/bombay/vanshadow.js">
+<link rel="modulepreload" href="/game/boot.js">
 <link rel="modulepreload" href="/game/engine.js">
 <link rel="modulepreload" href="/game/grade.js">
 <link rel="modulepreload" href="/lib/jolt/jolt-physics.wasm.js">
@@ -145,7 +152,12 @@
 <link rel="modulepreload" href="/vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 </head>
 <body>
-<div id="loading"><span>Loading…</span></div>
+<div id="loading" role="status" aria-label="Loading">
+  <div class="boot-n"><span class="boot-mb">0.00</span> MB</div>
+  <div class="boot-rate"></div>
+  <div class="boot-bar"><i></i></div>
+  <div class="boot-note"></div>
+</div>
 <div id="credits">Ground: USDA NAIP, USGS 3DEP lidar · Streets: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Terrain: AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED2010, ETOPO1)</div>
 <div id="loadErr" hidden><b>Something went wrong.</b> <span id="loadErrMsg"></span> <button onclick="location.reload()">Reload</button></div>
 <script>
