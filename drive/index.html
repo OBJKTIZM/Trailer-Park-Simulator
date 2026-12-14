@@ -150,6 +150,15 @@
 <link rel="modulepreload" href="/vendor/three/examples/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="/vendor/three/examples/jsm/tsl/WebGLNodesHandler.js">
 <link rel="modulepreload" href="/vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="/world/foundations/index.js">
+<link rel="modulepreload" href="/world/houses/build.js">
+<link rel="modulepreload" href="/world/houses/colliders.js">
+<link rel="modulepreload" href="/world/houses/index.js">
+<link rel="modulepreload" href="/world/houses/roofs.js">
+<link rel="modulepreload" href="/world/hydrants/index.js">
+<link rel="modulepreload" href="/world/layers.js">
+<link rel="modulepreload" href="/world/structures/index.js">
+<link rel="modulepreload" href="/world/structures/shapes.js">
 </head>
 <body>
 <div id="loading" role="status" aria-label="Loading">
@@ -158,7 +167,7 @@
   <div class="boot-bar"><i></i></div>
   <div class="boot-note"></div>
 </div>
-<div id="credits">Ground: USDA NAIP, USGS 3DEP lidar · Streets: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Terrain: AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED2010, ETOPO1)</div>
+<div id="credits">Ground: USDA NAIP, USGS 3DEP lidar · Streets, buildings: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Terrain: AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED2010, ETOPO1)</div>
 <div id="loadErr" hidden><b>Something went wrong.</b> <span id="loadErrMsg"></span> <button onclick="location.reload()">Reload</button></div>
 <script>
   (() => {

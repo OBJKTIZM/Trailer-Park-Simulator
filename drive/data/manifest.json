@@ -1,7 +1,7 @@
 {
  "about": "Vincent's Van world pack: what tools/world-export.mjs copied into app/data/ (PUBLIC.md step 3). Don't edit: export again.",
- "made": "2026-12-14T02:50:20.647Z",
- "bytes": 15360160,
+ "made": "2026-12-14T18:35:07.459Z",
+ "bytes": 15597511,
  "credits": [
   "USDA Farm Production and Conservation, NAIP",
   "USGS 3DEP lidar",
@@ -268,7 +268,7 @@
     {
      "path": "bombay-power/power.json",
      "bytes": 21810,
-     "sha256": "e0bbc98b0b769594"
+     "sha256": "0823c229b771431d"
     }
    ]
   },
@@ -286,6 +286,58 @@
      "path": "bombay-fences/fences.json",
      "bytes": 93457,
      "sha256": "7d8652a4668a81da"
+    }
+   ]
+  },
+  "houses": {
+   "dir": "bombay-houses",
+   "from": "site/data2/ town-osm, town-lidar, houses, buildings-2026 (+ town-objects roof colours)",
+   "sources": [
+    "OpenStreetMap",
+    "USGS 3DEP lidar 2021",
+    "USDA NAIP 2024 (roof colours), 2026 (what stands)"
+   ],
+   "copied": "2026-12-14T17:05:08.978Z",
+   "bytes": 193151,
+   "files": [
+    {
+     "path": "bombay-houses/houses.json",
+     "bytes": 193151,
+     "sha256": "d2aa649ad9e59c8d"
+    }
+   ]
+  },
+  "structures": {
+   "dir": "bombay-structures",
+   "from": "site/data2/ town-objects, buildings-2026 (after houses)",
+   "sources": [
+    "USGS 3DEP lidar 2021",
+    "USDA NAIP 2026 (what stands)",
+    "roof colours from the 2024 photos (NAIP, and Esri for some: the owner's call 2026-12-14)"
+   ],
+   "copied": "2026-12-14T17:59:06.454Z",
+   "bytes": 43367,
+   "files": [
+    {
+     "path": "bombay-structures/structures.json",
+     "bytes": 43367,
+     "sha256": "5cbc86a5ffd18b1c"
+    }
+   ]
+  },
+  "hydrants": {
+   "dir": "bombay-hydrants",
+   "from": "site/data2/town-objects.json (kind hydrant)",
+   "sources": [
+    "Imperial County fire hydrants layer (public)"
+   ],
+   "copied": "2026-12-14T18:33:35.096Z",
+   "bytes": 833,
+   "files": [
+    {
+     "path": "bombay-hydrants/hydrants.json",
+     "bytes": 833,
+     "sha256": "659d473903b2f91c"
     }
    ]
   },
