@@ -26,9 +26,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The yard lives at bombay.lol/lots/; the root and old links forward there.
+      - run: |
+          mkdir -p site/lots
+          cp -R dist/. site/lots/
+          cp pages-root/index.html pages-root/404.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build

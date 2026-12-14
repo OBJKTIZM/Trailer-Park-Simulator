@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Not found</title>
+    <!-- Old links (bombay.lol/map.html and so on) moved under /lots/. -->
+    <script>
+      const p = location.pathname;
+      if (!p.startsWith('/lots/')) location.replace('/lots' + p + location.search + location.hash);
+    </script>
+  </head>
+  <body><p>Nothing here. <a href="/lots/">Go to Trailer Park Simulator</a>.</p></body>
+</html>
