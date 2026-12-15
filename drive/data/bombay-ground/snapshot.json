@@ -1,6 +1,6 @@
 {
  "about": "A copy of the Ground Colour Lab's ground pack for Vincent's Van (tools/bombay-ground.mjs). Don't edit: copy again.",
- "copied": "2026-12-15T05:37:03.875Z",
+ "copied": "2026-12-15T08:27:38.692Z",
  "from": "ground-colour/out/export/",
  "packMade": "2026-12-14 21:34",
  "bytes": 9100810,
@@ -26,6 +26,6 @@
   "filled.png": 223220,
   "foundations.json": 123353,
   "surface.png": 39229,
-  "height-plane.bin": 5997968
+  "height-plane8.bin": 7498376
  }
 }

@@ -22,7 +22,7 @@
 </style>
 <!-- what the first drive needs, fetched at once instead of one after another (PUBLIC.md step 4) -->
 <link rel="preload" href="/data/bombay-ground/ground.json" as="fetch" crossorigin>
-<link rel="preload" href="/data/bombay-ground/height-plane.bin" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-ground/height-plane8.bin" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-ground/surface.png" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-ground/colour-2ft.webp" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-roads/roads.json" as="fetch" crossorigin>
@@ -75,11 +75,7 @@
 <link rel="modulepreload" href="/game/grade.js">
 <link rel="modulepreload" href="/game/show.js">
 <link rel="modulepreload" href="/lib/jolt/jolt-physics.wasm.js">
-<link rel="modulepreload" href="/lib/three-ktx2/libs/ktx-parse.module.js">
-<link rel="modulepreload" href="/lib/three-ktx2/libs/zstddec.module.js">
-<link rel="modulepreload" href="/lib/three-ktx2/loaders/KTX2Loader.js">
-<link rel="modulepreload" href="/lib/three-ktx2/math/ColorSpaces.js">
-<link rel="modulepreload" href="/lib/three-ktx2/utils/WorkerPool.js">
+<link rel="modulepreload" href="/van/autopilot.js">
 <link rel="modulepreload" href="/van/batch.js">
 <link rel="modulepreload" href="/van/build/bay.js">
 <link rel="modulepreload" href="/van/build/chassis.js">
@@ -163,9 +159,16 @@
 <link rel="modulepreload" href="/world/lot/index.js">
 <link rel="modulepreload" href="/world/lots/index.js">
 <link rel="modulepreload" href="/world/mailboxes/index.js">
+<link rel="modulepreload" href="/world/route/graph.js">
+<link rel="modulepreload" href="/world/route/index.js">
 <link rel="modulepreload" href="/world/street-signs/index.js">
 <link rel="modulepreload" href="/world/structures/index.js">
 <link rel="modulepreload" href="/world/structures/shapes.js">
+<link rel="modulepreload" href="/world/water/control.js">
+<link rel="modulepreload" href="/world/water/flood.js">
+<link rel="modulepreload" href="/world/water/index.js">
+<link rel="modulepreload" href="/world/water/puddles.js">
+<link rel="modulepreload" href="/world/water/window.js">
 </head>
 <body>
 <div id="loading" role="status" aria-label="Loading">

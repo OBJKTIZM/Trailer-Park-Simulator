@@ -1,7 +1,7 @@
 {
  "about": "Vincent's Van world pack: what tools/world-export.mjs copied into app/data/ (PUBLIC.md step 3). Don't edit: export again.",
- "made": "2026-12-15T00:35:02.404Z",
- "bytes": 15738468,
+ "made": "2026-12-15T08:28:16.608Z",
+ "bytes": 18271760,
  "credits": [
   "USDA Farm Production and Conservation, NAIP",
   "USGS 3DEP lidar",
@@ -16,188 +16,188 @@
     "USDA NAIP 2024, 2026",
     "USGS 3DEP lidar 2021"
    ],
-   "copied": "2026-12-13T20:00:04.507Z",
-   "bytes": 13032441,
+   "copied": "2026-12-15T08:27:38.692Z",
+   "bytes": 14597749,
    "files": [
     {
      "path": "bombay-ground/colour-1ft/r0c0.ktx2",
-     "bytes": 379833,
-     "sha256": "ab34375fb1603cf1"
+     "bytes": 385125,
+     "sha256": "9b0028966707a593"
     },
     {
      "path": "bombay-ground/colour-1ft/r0c0.webp",
-     "bytes": 203344,
-     "sha256": "eb018f18692a1865"
+     "bytes": 205966,
+     "sha256": "82dd5f9df49fc470"
     },
     {
      "path": "bombay-ground/colour-1ft/r0c1.ktx2",
-     "bytes": 392618,
-     "sha256": "2cdeffb139a576e3"
+     "bytes": 394792,
+     "sha256": "3585870927b586e6"
     },
     {
      "path": "bombay-ground/colour-1ft/r0c1.webp",
-     "bytes": 204690,
-     "sha256": "8695310d71ae217e"
+     "bytes": 209238,
+     "sha256": "3b661f99ce2f137c"
     },
     {
      "path": "bombay-ground/colour-1ft/r0c2.ktx2",
-     "bytes": 403609,
-     "sha256": "92a71605579cbcc9"
+     "bytes": 406517,
+     "sha256": "b7e6a95dd772114a"
     },
     {
      "path": "bombay-ground/colour-1ft/r0c2.webp",
-     "bytes": 272502,
-     "sha256": "b9ef9271582b01b2"
+     "bytes": 274112,
+     "sha256": "0fdbb0b5cb0b8f90"
     },
     {
      "path": "bombay-ground/colour-1ft/r0c3.ktx2",
-     "bytes": 263352,
-     "sha256": "04c807422edfeec9"
+     "bytes": 264351,
+     "sha256": "2de3a402f67ad315"
     },
     {
      "path": "bombay-ground/colour-1ft/r0c3.webp",
-     "bytes": 183546,
-     "sha256": "549f06ec0428a021"
+     "bytes": 189160,
+     "sha256": "d2dba2025638df32"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c0.ktx2",
-     "bytes": 379714,
-     "sha256": "4b57b06dcf3f659e"
+     "bytes": 382548,
+     "sha256": "c4df5c60db256045"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c0.webp",
-     "bytes": 248456,
-     "sha256": "527ca35f79e4cca7"
+     "bytes": 254790,
+     "sha256": "9bf1e8a572fc746e"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c1.ktx2",
-     "bytes": 418651,
-     "sha256": "60aafe745c6f32d5"
+     "bytes": 419797,
+     "sha256": "971aba26052436a8"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c1.webp",
-     "bytes": 235304,
-     "sha256": "eda70a96ccdd0f1a"
+     "bytes": 239792,
+     "sha256": "61a8271bd56acf31"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c2.ktx2",
-     "bytes": 353786,
-     "sha256": "b36461c914d86da3"
+     "bytes": 354910,
+     "sha256": "53643d3ef9ec5835"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c2.webp",
-     "bytes": 189444,
-     "sha256": "fcce7117b101ba06"
+     "bytes": 194258,
+     "sha256": "f26902a1a43f3b0e"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c3.ktx2",
-     "bytes": 187894,
-     "sha256": "ffca6a2b33e2a884"
+     "bytes": 193902,
+     "sha256": "0a8d48997d6a2106"
     },
     {
      "path": "bombay-ground/colour-1ft/r1c3.webp",
-     "bytes": 108710,
-     "sha256": "e6ee276ffd89a6cc"
+     "bytes": 111434,
+     "sha256": "845be9287ba4f504"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c0.ktx2",
-     "bytes": 204968,
-     "sha256": "da055ebe12094331"
+     "bytes": 204143,
+     "sha256": "df655923ca8af2ce"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c0.webp",
-     "bytes": 99742,
-     "sha256": "4d705f883c1ec288"
+     "bytes": 100910,
+     "sha256": "252bc20e72956f48"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c1.ktx2",
-     "bytes": 219567,
-     "sha256": "468499e5fd062035"
+     "bytes": 220056,
+     "sha256": "d7c157566a772ceb"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c1.webp",
-     "bytes": 104776,
-     "sha256": "d4221a16cadf2bdb"
+     "bytes": 106314,
+     "sha256": "c8a35ff7af6ef9fa"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c2.ktx2",
-     "bytes": 225488,
-     "sha256": "45a2a5dfe64b9647"
+     "bytes": 223567,
+     "sha256": "cec0a90bcf5da753"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c2.webp",
-     "bytes": 110354,
-     "sha256": "883ec4155fbaeb27"
+     "bytes": 111352,
+     "sha256": "49256468e78b883b"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c3.ktx2",
-     "bytes": 147867,
-     "sha256": "464008c3ed8a80a4"
+     "bytes": 148393,
+     "sha256": "02ae797186328394"
     },
     {
      "path": "bombay-ground/colour-1ft/r2c3.webp",
-     "bytes": 72806,
-     "sha256": "277f28ce71736677"
+     "bytes": 73566,
+     "sha256": "3f54fb7c15edb1bf"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c0.ktx2",
-     "bytes": 24949,
-     "sha256": "d69ea768e89bd4de"
+     "bytes": 25197,
+     "sha256": "24f9209abc71bf0e"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c0.webp",
-     "bytes": 12724,
-     "sha256": "84338cd81dbe902b"
+     "bytes": 12736,
+     "sha256": "d610364a14f0b000"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c1.ktx2",
-     "bytes": 23448,
-     "sha256": "7ecbdeb8592b5908"
+     "bytes": 23494,
+     "sha256": "c42e282156632f05"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c1.webp",
-     "bytes": 12408,
-     "sha256": "52bbb816aa2433a7"
+     "bytes": 12440,
+     "sha256": "201810d900dbc5b5"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c2.ktx2",
-     "bytes": 22517,
-     "sha256": "857be2de3b3ae249"
+     "bytes": 22424,
+     "sha256": "7da482abbd77788e"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c2.webp",
-     "bytes": 14216,
-     "sha256": "6baebb367fca3c8c"
+     "bytes": 14264,
+     "sha256": "4f70837736dea7cd"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c3.ktx2",
-     "bytes": 17053,
-     "sha256": "d3a5b3d570b290ab"
+     "bytes": 17069,
+     "sha256": "9dc159623de5ea39"
     },
     {
      "path": "bombay-ground/colour-1ft/r3c3.webp",
-     "bytes": 6776,
-     "sha256": "ac5e3ee81b836cba"
+     "bytes": 6800,
+     "sha256": "96464b1a44920b39"
     },
     {
      "path": "bombay-ground/colour-2ft.ktx2",
-     "bytes": 287308,
-     "sha256": "7d6b971e0652fe6f"
+     "bytes": 287688,
+     "sha256": "f3a26edd02688064"
     },
     {
      "path": "bombay-ground/colour-2ft.webp",
-     "bytes": 585942,
-     "sha256": "445082cba6071490"
+     "bytes": 591522,
+     "sha256": "b0ebaca86c5ec678"
     },
     {
      "path": "bombay-ground/colour-preview.jpg",
-     "bytes": 20477,
-     "sha256": "2beb56c03449b313"
+     "bytes": 20445,
+     "sha256": "74caaf2b83b0fc01"
     },
     {
      "path": "bombay-ground/filled.png",
-     "bytes": 223344,
-     "sha256": "235e3fe6eeee1442"
+     "bytes": 223220,
+     "sha256": "bf88fb9b8c7e6cf7"
     },
     {
      "path": "bombay-ground/foundations.json",
@@ -206,18 +206,18 @@
     },
     {
      "path": "bombay-ground/ground.json",
-     "bytes": 8742,
-     "sha256": "c70b55476900fbdb"
+     "bytes": 9525,
+     "sha256": "9cab1ced68c6bc21"
     },
     {
-     "path": "bombay-ground/height-plane.bin",
-     "bytes": 5997968,
-     "sha256": "a5c742d254fb18b0"
+     "path": "bombay-ground/height-plane8.bin",
+     "bytes": 7498376,
+     "sha256": "737c4fddeaea9df8"
     },
     {
      "path": "bombay-ground/snapshot.json",
-     "bytes": 966,
-     "sha256": "35c3660112488d29"
+     "bytes": 974,
+     "sha256": "18e8bb4cdcbcb8ee"
     },
     {
      "path": "bombay-ground/surface.png",
@@ -246,7 +246,7 @@
     {
      "path": "bombay-roads/roads.json",
      "bytes": 320510,
-     "sha256": "0ba3d90c52bfdce6"
+     "sha256": "db75d40cea6b4aae"
     },
     {
      "path": "bombay-roads/roads.webp",
@@ -263,12 +263,12 @@
     "positions checked against Esri 2024 and Google 2015 shadows (no pictures)"
    ],
    "copied": "2026-12-13T10:19:04.752Z",
-   "bytes": 21810,
+   "bytes": 21184,
    "files": [
     {
      "path": "bombay-power/power.json",
-     "bytes": 21810,
-     "sha256": "0823c229b771431d"
+     "bytes": 21184,
+     "sha256": "52cc8dc33f93835a"
     }
    ]
   },
@@ -285,7 +285,7 @@
     {
      "path": "bombay-fences/fences.json",
      "bytes": 93457,
-     "sha256": "7d8652a4668a81da"
+     "sha256": "663c4009176e2369"
     }
    ]
   },
@@ -303,7 +303,7 @@
     {
      "path": "bombay-houses/houses.json",
      "bytes": 193151,
-     "sha256": "d2aa649ad9e59c8d"
+     "sha256": "efd111c5f0e27c6f"
     }
    ]
   },
@@ -316,12 +316,12 @@
     "roof colours from the 2024 photos (NAIP, and Esri for some: the owner's call 2026-12-14)"
    ],
    "copied": "2026-12-14T17:59:06.454Z",
-   "bytes": 43367,
+   "bytes": 47688,
    "files": [
     {
      "path": "bombay-structures/structures.json",
-     "bytes": 43367,
-     "sha256": "5cbc86a5ffd18b1c"
+     "bytes": 47688,
+     "sha256": "fcb7c49e6435ec60"
     }
    ]
   },
@@ -337,7 +337,40 @@
     {
      "path": "bombay-hydrants/hydrants.json",
      "bytes": 833,
-     "sha256": "659d473903b2f91c"
+     "sha256": "6056f2fc15532639"
+    }
+   ]
+  },
+  "lots": {
+   "dir": "bombay-lots",
+   "from": "site/data2/lots.json (rings, situs addresses, centres: no APN, land use or owner)",
+   "sources": [
+    "Imperial County parcels, fitted to the 2021 lidar (public)"
+   ],
+   "copied": "2026-12-15T05:45:05.839Z",
+   "bytes": 103829,
+   "files": [
+    {
+     "path": "bombay-lots/lots.json",
+     "bytes": 103829,
+     "sha256": "3690012d646817c9"
+    }
+   ]
+  },
+  "route": {
+   "dir": "bombay-route",
+   "from": "app/data/bombay-roads/roads.json (after roads)",
+   "sources": [
+    "USGS 3DEP lidar 2021",
+    "OpenStreetMap"
+   ],
+   "copied": "2026-12-15T06:13:42.130Z",
+   "bytes": 22786,
+   "files": [
+    {
+     "path": "bombay-route/graph.json",
+     "bytes": 22786,
+     "sha256": "d4d556a4c57da098"
     }
    ]
   },
@@ -354,7 +387,24 @@
     {
      "path": "bombay-mailboxes/mailboxes.json",
      "bytes": 4030,
-     "sha256": "e9fd3ac106dc7290"
+     "sha256": "4b73efcb2ccd4bab"
+    }
+   ]
+  },
+  "street-signs": {
+   "dir": "bombay-street-signs",
+   "from": "site/data2/street-signs.json",
+   "sources": [
+    "USGS 3DEP lidar 2021",
+    "the owner's Street View screenshot and street-level photo (looked at, not used as data)"
+   ],
+   "copied": "2026-12-15T03:52:02.853Z",
+   "bytes": 10472,
+   "files": [
+    {
+     "path": "bombay-street-signs/street-signs.json",
+     "bytes": 10472,
+     "sha256": "ed4a4bff23eccd38"
     }
    ]
   },
@@ -366,7 +416,7 @@
     "USDA NAIP 2026 (where they stand: shadow fits)",
     "the owner's and Google Maps photos (measured from: no pixels in the copy)"
    ],
-   "copied": "2026-12-15T00:34:27.374Z",
+   "copied": "2026-12-15T08:27:46.943Z",
    "bytes": 136927,
    "files": [
     {
@@ -397,7 +447,38 @@
     {
      "path": "bombay-landmarks/landmarks.json",
      "bytes": 57796,
-     "sha256": "3cc99b57adc01813"
+     "sha256": "185d62042a50639a"
+    }
+   ]
+  },
+  "lot": {
+   "dir": "bombay-lot",
+   "from": "site/model/site.glb + layers.json (the owner's Rhino model, npm run convert) + app/layers/ourlot/ materials.js, textures.js (copied)",
+   "sources": [
+    "the owner's Rhino model (Bombay Lots.3dm)"
+   ],
+   "copied": "2026-12-15T08:28:05.238Z",
+   "bytes": 827202,
+   "files": [
+    {
+     "path": "bombay-lot/js/materials.js",
+     "bytes": 3407,
+     "sha256": "eaa2f85d581e6f6a"
+    },
+    {
+     "path": "bombay-lot/js/textures.js",
+     "bytes": 8246,
+     "sha256": "eddc547e56e747cd"
+    },
+    {
+     "path": "bombay-lot/lot.bin",
+     "bytes": 567708,
+     "sha256": "69deb95792a7dfac"
+    },
+    {
+     "path": "bombay-lot/lot.json",
+     "bytes": 247841,
+     "sha256": "c9f16d013bff3f4d"
     }
    ]
   },
@@ -416,7 +497,7 @@
     {
      "path": "bombay-far/far.json",
      "bytes": 6843,
-     "sha256": "30b5c15f5666084e"
+     "sha256": "928c4c4d94047896"
     },
     {
      "path": "bombay-far/horizon.bin",

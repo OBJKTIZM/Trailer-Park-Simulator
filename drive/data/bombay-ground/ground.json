@@ -210,24 +210,42 @@
    "quality": 128,
    "farScale": 0.5,
    "preview": "colour-preview.jpg",
-   "made": "2026-12-15T05:37:15.260Z",
+   "made": "2026-12-15T08:28:16.595Z",
    "about": "tools/bombay-ktx2.mjs: each colour file also as <name>.ktx2 (ETC1S, mipmaps, flipped)"
   }
  },
  "height": {
-  "file": "height-plane.bin",
+  "file": "height-plane8.bin",
   "px_ft": 4,
   "w": 1832,
   "h": 1637,
   "type": "uint16 little-endian",
   "lo_ft": -250,
-  "step_ft": 0.01,
+  "step_ft": 0.05,
   "ref_ft": -227.13,
   "min_ft": -249.43,
   "max_ft": -174.01,
   "about": "height_ft = lo_ft + v·step_ft (ft NAVD88); viewer y = (height_ft − ref_ft)·0.3048. Samples at each 4 ft block's centre. The 2021 lidar; the beach dried since, from Sentinel-2 waterlines; under the sea, 2% down from the shore to 8 ft under (guessed); 0.0% of the land from the nearest known (no lidar ground)",
-  "coding": "plane",
-  "codingAbout": "tools/bombay-ground.mjs: d = (v − (left + up − upleft)) mod 2^16, low bytes then high bytes"
+  "quant": {
+   "step_ft": 0.05,
+   "maxErrCm": 0.61,
+   "rmsErrCm": 0.475,
+   "about": "tools/bombay-ground.mjs: heights rounded to the nearest 0.05 ft; error against the Lab's 0.01 ft values"
+  },
+  "eight": {
+   "detail_steps": 4,
+   "margin_samples": 15,
+   "townFrac": 0.222,
+   "keptFrac": 0.24,
+   "outside": {
+    "maxErrCm": 4.57,
+    "rmsErrCm": 1.08,
+    "samplesOff": 600795
+   },
+   "about": "tools/bombay-ground.mjs: 4 ft in town (surface ids lot, asphalt, paved, roadbed, verge, rail, berm, grown by 15 samples) and wherever the 8 ft prediction is 4+ steps off; 8 ft elsewhere; error vs the 0.05 ft heights"
+  },
+  "coding": "plane8",
+  "codingAbout": "tools/bombay-ground.mjs: the 8 ft grid (every 2nd sample each way, d = (v − (left + up − upleft)) mod 2^16, low bytes then high bytes) then per-sample corrections to its Catmull-Rom prediction (bombay/pack.js unpack8), low bytes then high bytes"
  },
  "sea": {
   "level_ft": -241.43,
