@@ -1,6 +1,6 @@
 {
  "about": "The Ground Colour Lab's ground pack (ground-colour/tools/export.py). Ground only: no houses, fences, poles or plants standing (the clean ground under them is filled). Map feet: x east, y north; pictures and grids row 0 north, column 0 west, each pixel's centre at (x0 + (col + ½)·px, y1 − (row + ½)·px).",
- "made": "2026-12-13 11:59",
+ "made": "2026-12-14 21:34",
  "frame": {
   "map_ft": {
    "x0": -3483.432,
@@ -210,7 +210,7 @@
    "quality": 128,
    "farScale": 0.5,
    "preview": "colour-preview.jpg",
-   "made": "2026-12-14T01:55:04.881Z",
+   "made": "2026-12-15T05:37:15.260Z",
    "about": "tools/bombay-ktx2.mjs: each colour file also as <name>.ktx2 (ETC1S, mipmaps, flipped)"
   }
  },
@@ -225,7 +225,7 @@
   "ref_ft": -227.13,
   "min_ft": -249.43,
   "max_ft": -174.01,
-  "about": "height_ft = lo_ft + v·step_ft (ft NAVD88); viewer y = (height_ft − ref_ft)·0.3048. Samples at each 4 ft block's centre. The 2021 lidar; the beach dried since, from Sentinel-2 waterlines; under the sea, 2% down from the shore to 8 ft under (guessed); 0.9% of the land from the nearest known (no lidar ground)",
+  "about": "height_ft = lo_ft + v·step_ft (ft NAVD88); viewer y = (height_ft − ref_ft)·0.3048. Samples at each 4 ft block's centre. The 2021 lidar; the beach dried since, from Sentinel-2 waterlines; under the sea, 2% down from the shore to 8 ft under (guessed); 0.0% of the land from the nearest known (no lidar ground)",
   "coding": "plane",
   "codingAbout": "tools/bombay-ground.mjs: d = (v − (left + up − upleft)) mod 2^16, low bytes then high bytes"
  },
@@ -403,5 +403,5 @@
   "USGS gage 10254005 (the sea's level)",
   "the Lab's surfaces: county lots, roads.png, OpenStreetMap"
  ],
- "bytes": 9049634
+ "bytes": 9092424
 }

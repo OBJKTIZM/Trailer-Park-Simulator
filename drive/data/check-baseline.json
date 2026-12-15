@@ -1,0 +1,21 @@
+{
+ "about": "item counts of the last copy that passed tools/check-copy.mjs. Don't edit.",
+ "made": "2026-12-15T06:33:43.166Z",
+ "counts": {
+  "ground": 686,
+  "roads": 127,
+  "power": 779,
+  "fences": 2540,
+  "houses": 425,
+  "structures": 888,
+  "hydrants": 21,
+  "lots": 5046,
+  "route": 211,
+  "mailboxes": 59,
+  "street-signs": 58,
+  "landmarks": 7,
+  "lot": 2702,
+  "far": 773,
+  "plants": 15145
+ }
+}

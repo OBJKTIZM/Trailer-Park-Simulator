@@ -24,16 +24,13 @@
 <link rel="preload" href="/data/bombay-ground/ground.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-ground/height-plane.bin" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-ground/surface.png" as="fetch" crossorigin>
-<link rel="preload" href="/data/bombay-ground/colour-2ft.ktx2" as="fetch" crossorigin>
-<link rel="preload" href="/lib/three-ktx2/libs/basis/basis_transcoder.js" as="fetch" crossorigin>
-<link rel="preload" href="/lib/three-ktx2/libs/basis/basis_transcoder.wasm" as="fetch" crossorigin>
+<link rel="preload" href="/data/bombay-ground/colour-2ft.webp" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-roads/roads.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-roads/roads.webp" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-roads/roads-tone.webp" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-power/power.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-fences/fences.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/bombay-ground/foundations.json" as="fetch" crossorigin>
-<link rel="preload" href="/data/bombay-ground/colour-preview.jpg" as="fetch" crossorigin>
 <link rel="preload" href="/lib/jolt/jolt-physics.wasm.wasm" as="fetch" crossorigin>
 <script type="importmap">
 { "imports": {
@@ -73,8 +70,10 @@
 <link rel="modulepreload" href="/bombay/streetlamps.js">
 <link rel="modulepreload" href="/bombay/vanshadow.js">
 <link rel="modulepreload" href="/game/boot.js">
+<link rel="modulepreload" href="/game/clay.js">
 <link rel="modulepreload" href="/game/engine.js">
 <link rel="modulepreload" href="/game/grade.js">
+<link rel="modulepreload" href="/game/show.js">
 <link rel="modulepreload" href="/lib/jolt/jolt-physics.wasm.js">
 <link rel="modulepreload" href="/lib/three-ktx2/libs/ktx-parse.module.js">
 <link rel="modulepreload" href="/lib/three-ktx2/libs/zstddec.module.js">
@@ -151,6 +150,7 @@
 <link rel="modulepreload" href="/vendor/three/examples/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="/vendor/three/examples/jsm/tsl/WebGLNodesHandler.js">
 <link rel="modulepreload" href="/vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="/world/birds/index.js">
 <link rel="modulepreload" href="/world/foundations/index.js">
 <link rel="modulepreload" href="/world/houses/build.js">
 <link rel="modulepreload" href="/world/houses/colliders.js">
@@ -161,6 +161,7 @@
 <link rel="modulepreload" href="/world/landmarks/slim.js">
 <link rel="modulepreload" href="/world/layers.js">
 <link rel="modulepreload" href="/world/lot/index.js">
+<link rel="modulepreload" href="/world/lots/index.js">
 <link rel="modulepreload" href="/world/mailboxes/index.js">
 <link rel="modulepreload" href="/world/street-signs/index.js">
 <link rel="modulepreload" href="/world/structures/index.js">
