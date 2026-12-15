@@ -1,7 +1,7 @@
 {
  "about": "Vincent's Van world pack: what tools/world-export.mjs copied into app/data/ (PUBLIC.md step 3). Don't edit: export again.",
- "made": "2026-12-14T18:35:07.459Z",
- "bytes": 15597511,
+ "made": "2026-12-15T00:35:02.404Z",
+ "bytes": 15738468,
  "credits": [
   "USDA Farm Production and Conservation, NAIP",
   "USGS 3DEP lidar",
@@ -338,6 +338,66 @@
      "path": "bombay-hydrants/hydrants.json",
      "bytes": 833,
      "sha256": "659d473903b2f91c"
+    }
+   ]
+  },
+  "mailboxes": {
+   "dir": "bombay-mailboxes",
+   "from": "site/data2/mailboxes.json",
+   "sources": [
+    "USGS 3DEP lidar 2021",
+    "the owner's Street View screenshots (looked at, not used as data)"
+   ],
+   "copied": "2026-12-14T21:21:47.061Z",
+   "bytes": 4030,
+   "files": [
+    {
+     "path": "bombay-mailboxes/mailboxes.json",
+     "bytes": 4030,
+     "sha256": "e9fd3ac106dc7290"
+    }
+   ]
+  },
+  "landmarks": {
+   "dir": "bombay-landmarks",
+   "from": "site/data2/landmarks.json + site/js/landmarks/ (the modules, copied)",
+   "sources": [
+    "USGS 3DEP lidar 2021",
+    "USDA NAIP 2026 (where they stand: shadow fits)",
+    "the owner's and Google Maps photos (measured from: no pixels in the copy)"
+   ],
+   "copied": "2026-12-15T00:34:27.374Z",
+   "bytes": 136927,
+   "files": [
+    {
+     "path": "bombay-landmarks/js/kit.js",
+     "bytes": 27782,
+     "sha256": "58ac5a3c3ed498a3"
+    },
+    {
+     "path": "bombay-landmarks/js/lemonade-stand.js",
+     "bytes": 24471,
+     "sha256": "1da87cf21cf05b6c"
+    },
+    {
+     "path": "bombay-landmarks/js/lighthouse.js",
+     "bytes": 9415,
+     "sha256": "7175b0c1f751cbc4"
+    },
+    {
+     "path": "bombay-landmarks/js/tesseract.js",
+     "bytes": 5055,
+     "sha256": "f534df4796ef1ec5"
+    },
+    {
+     "path": "bombay-landmarks/js/welcome-sign.js",
+     "bytes": 12408,
+     "sha256": "2f74b236f7bc5eba"
+    },
+    {
+     "path": "bombay-landmarks/landmarks.json",
+     "bytes": 57796,
+     "sha256": "3cc99b57adc01813"
     }
    ]
   },
