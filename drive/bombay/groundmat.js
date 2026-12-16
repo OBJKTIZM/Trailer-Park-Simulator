@@ -1,4 +1,4 @@
-const ae=512,q={lot:[0,2.6],verge:[0,2.6],open:[0,2.6],asphalt:[1,2.6],roadbed:[1,2.6],paved:[2,4],rail:[3,2.2],berm:[3,2.2],lakebed:[4,5],crust:[4,5],wet:[5,3],water:[5,3]},H={asphalt:.74,paved:.8,roadbed:.82},Y=.7;function J(t){let e=t>>>0;return()=>(e=e*1664525+1013904223>>>0)/4294967296}function V(t,e){const a=new Float32Array(e*e).map(()=>t());return(m,g)=>{const r=m*e,d=g*e,n=Math.floor(r),l=Math.floor(d),h=r-n,I=d-l,W=D=>D*D*(3-2*D),f=(n%e+e)%e,c=(l%e+e)%e,p=(f+1)%e,S=(c+1)%e,M=a[c*e+f],F=a[c*e+p],G=a[S*e+f],z=a[S*e+p];return M+(F-M)*W(h)+(G+(z-G)*W(h)-(M+(F-M)*W(h)))*W(I)-.5}}function C(t,e,a){const m=a.map(([g,r])=>[V(e,g),r]);for(let g=0;g<512;g++)for(let r=0;r<512;r++){let d=0;for(const[n,l]of m)d+=n(r/512,g/512)*l;t[g*512+r]+=d}}function j(t,e,a,m,g,r=.35){const d=Math.ceil(m+1);for(let n=-d;n<=d;n++)for(let l=-d;l<=d;l++){const h=Math.hypot(l,n)/m;if(h>=1)continue;const I=h<1-r?1:(1-h)/r,W=((Math.round(e)+l)%512+512)%512,f=((Math.round(a)+n)%512+512)%512;t[f*512+W]+=g*I}}function A(t,e,a,m,g,r,d){for(let n=0;n<a;n++)j(t,e()*512,e()*512,m+(g-m)*e()**2,r+(d-r)*e())}function Q(t,e,a,m){let g=e()*512,r=e()*512,d=e()*6.283;for(let n=0;n<a;n++)d+=(e()-.5)*.5,g+=Math.cos(d),r+=Math.sin(d),j(t,g,r,.9+e()*.7,m/3,.6)}function $(t,e,a,m,g){const r=Array.from({length:a},()=>[e()*512,e()*512,(e()-.5)*g]);for(let d=0;d<512;d++)for(let n=0;n<512;n++){let l=1e9,h=1e9,I=0;for(const[f,c,p]of r){const S=Math.abs(n-f),M=Math.abs(d-c),F=Math.hypot(Math.min(S,512-S),Math.min(M,512-M));F<l?(h=l,l=F,I=p):F<h&&(h=F)}const W=h-l;t[d*512+n]+=I+(W<2.5?m*(1-W/2.5):0)}}function T(t){const e=J(101+t*7919),a=new Float32Array(512*512);if(t===0)C(a,e,[[3,.07],[6,.06],[12,.05],[32,.04],[96,.05],[256,.06]]),A(a,e,1400,1.2,4.5,-.16,.12),A(a,e,90,4,9,-.12,.1);else if(t===1)C(a,e,[[4,.05],[10,.04],[40,.04],[128,.05],[256,.05]]),A(a,e,2600,1,3.5,-.18,.1);else if(t===2){C(a,e,[[3,.04],[16,.03],[128,.04],[256,.05]]);for(let r=0;r<7;r++)Q(a,e,150+e()*300,-.35);A(a,e,6,25,60,-.07,-.03)}else if(t===3){C(a,e,[[6,.04],[64,.03]]);for(let r=0;r<512*512;r++)a[r]-=.1;A(a,e,2600,3,11,.04,.24)}else if(t===4)$(a,e,70,-.3,.1),C(a,e,[[8,.03],[64,.03],[256,.04]]);else{C(a,e,[[4,.04],[24,.02],[200,.02]]);const r=V(e,5);for(let d=0;d<512;d++)for(let n=0;n<512;n++)a[d*512+n]+=Math.sin((n/512*24+r(n/512,d/512)*3)*6.283)*.03}let m=0;for(const r of a)m+=r;m/=a.length;const g=new Uint8Array(512*512);for(let r=0;r<a.length;r++)g[r]=Math.max(0,Math.min(255,Math.round((.5+a[r]-m)*255)));return g}const E=`
+import{CHARGE_GLSL as J,chargeUniforms as Q}from"../world/water/charge.js";const o=512,j={lot:[0,2.6],verge:[0,2.6],open:[0,2.6],asphalt:[1,2.6],roadbed:[1,2.6],paved:[2,4],rail:[3,2.2],berm:[3,2.2],lakebed:[4,5],crust:[4,5],wet:[5,3],water:[5,3]},$={asphalt:.74,paved:.8,roadbed:.82},T=.7;function P(t){let e=t>>>0;return()=>(e=e*1664525+1013904223>>>0)/4294967296}function K(t,e){const d=new Float32Array(e*e).map(()=>t());return(u,c)=>{const a=u*e,n=c*e,i=Math.floor(a),s=Math.floor(n),w=a-i,G=n-s,M=z=>z*z*(3-2*z),f=(i%e+e)%e,m=(s%e+e)%e,y=(f+1)%e,F=(m+1)%e,C=d[m*e+f],D=d[m*e+y],B=d[F*e+f],_=d[F*e+y];return C+(D-C)*M(w)+(B+(_-B)*M(w)-(C+(D-C)*M(w)))*M(G)-.5}}function A(t,e,d){const u=d.map(([c,a])=>[K(e,c),a]);for(let c=0;c<o;c++)for(let a=0;a<o;a++){let n=0;for(const[i,s]of u)n+=i(a/o,c/o)*s;t[c*o+a]+=n}}function R(t,e,d,u,c,a=.35){const n=Math.ceil(u+1);for(let i=-n;i<=n;i++)for(let s=-n;s<=n;s++){const w=Math.hypot(s,i)/u;if(w>=1)continue;const G=w<1-a?1:(1-w)/a,M=((Math.round(e)+s)%o+o)%o,f=((Math.round(d)+i)%o+o)%o;t[f*o+M]+=c*G}}function N(t,e,d,u,c,a,n){for(let i=0;i<d;i++)R(t,e()*o,e()*o,u+(c-u)*e()**2,a+(n-a)*e())}function E(t,e,d,u){let c=e()*o,a=e()*o,n=e()*6.283;for(let i=0;i<d;i++)n+=(e()-.5)*.5,c+=Math.cos(n),a+=Math.sin(n),R(t,c,a,.9+e()*.7,u/3,.6)}function ee(t,e,d,u,c){const a=Array.from({length:d},()=>[e()*o,e()*o,(e()-.5)*c]);for(let n=0;n<o;n++)for(let i=0;i<o;i++){let s=1e9,w=1e9,G=0;for(const[f,m,y]of a){const F=Math.abs(i-f),C=Math.abs(n-m),D=Math.hypot(Math.min(F,o-F),Math.min(C,o-C));D<s?(w=s,s=D,G=y):D<w&&(w=D)}const M=w-s;t[n*o+i]+=G+(M<2.5?u*(1-M/2.5):0)}}function te(t){const e=P(101+t*7919),d=new Float32Array(o*o);if(t===0)A(d,e,[[3,.07],[6,.06],[12,.05],[32,.04],[96,.05],[256,.06]]),N(d,e,1400,1.2,4.5,-.16,.12),N(d,e,90,4,9,-.12,.1);else if(t===1)A(d,e,[[4,.05],[10,.04],[40,.04],[128,.05],[256,.05]]),N(d,e,2600,1,3.5,-.18,.1);else if(t===2){A(d,e,[[3,.04],[16,.03],[128,.04],[256,.05]]);for(let a=0;a<7;a++)E(d,e,150+e()*300,-.35);N(d,e,6,25,60,-.07,-.03)}else if(t===3){A(d,e,[[6,.04],[64,.03]]);for(let a=0;a<o*o;a++)d[a]-=.1;N(d,e,2600,3,11,.04,.24)}else if(t===4)ee(d,e,70,-.3,.1),A(d,e,[[8,.03],[64,.03],[256,.04]]);else{A(d,e,[[4,.04],[24,.02],[200,.02]]);const a=K(e,5);for(let n=0;n<o;n++)for(let i=0;i<o;i++)d[n*o+i]+=Math.sin((i/o*24+a(i/o,n/o)*3)*6.283)*.03}let u=0;for(const a of d)u+=a;u/=d.length;const c=new Uint8Array(o*o);for(let a=0;a<d.length;a++)c[a]=Math.max(0,Math.min(255,Math.round((.5+d[a]-u)*255)));return c}const X=`
 // the craters (world/marks/): the height change at w and its slope (h, dh/dx, dh/dz): a bowl with a low lip round it
 uniform vec4 gdCrater[16];
 uniform float gdCraterN;
@@ -15,7 +15,7 @@ vec3 gdCraterHG(vec2 w) {
   }
   return o;
 }
-`,P=`
+`,re=J+`
 uniform sampler2D gdSurf;
 uniform mediump sampler2DArray gdDet;
 uniform vec4 gdGrid;          // world x, z of cell (0, 0); the cell's size (m); the grid's width in cells
@@ -38,7 +38,7 @@ uniform vec2 gdEdgeW;         // m inside the edge where the fade starts; the co
 varying vec2 vGdW;
 float gdH = 0.5;
 vec3 gdCr = vec3(0.0);        // the craters here: height change, slope
-float gdDamp = 0.0, gdWat = 0.0;   // how wet (darker, glossier) and how much standing water (a mirror, level)
+float gdDamp = 0.0, gdWat = 0.0, gdPud = 0.0;   // gdPud: the wet window's standing water (a puddle), for the charge's shimmer   // how wet (darker, glossier) and how much standing water (a mirror, level)
 float gdHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gdNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -61,7 +61,7 @@ vec3 gdPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) {
   vec3 vGrad = sign(fDet) * (dHdxy.x * R1 + dHdxy.y * R2);
   return normalize(abs(fDet) * surf_norm - vGrad);
 }
-`,ee=`
+`,oe=`
 if (gdOn > 0.5) {
   vec2 tp = (vGdW - gdGrid.xy) / gdGrid.z;
   vec2 wq = vGdW * 0.7;
@@ -123,7 +123,7 @@ if (gdCraterN > 0.5) {
       vec2 wt = texture2D(gdWetT, vGdW / gdWetW.z).rg;
       float w = wt.r * 255.0 + wob * 14.0;
       gdDamp = max(smoothstep(8.0, 100.0, w), wt.g * (0.75 + wob * 0.4)) * inWin;
-      gdWat = smoothstep(129.0, 132.5, w) * inWin;
+      gdWat = smoothstep(129.0, 132.5, w) * inWin; gdPud = gdWat;
     }
   }
   if (gdFlood.y > 0.5 && vGdW.x > gdFloodBox.x && vGdW.y > gdFloodBox.y && vGdW.x < gdFloodBox.z && vGdW.y < gdFloodBox.w) {
@@ -138,26 +138,30 @@ if (gdCraterN > 0.5) {
   float lumW = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(lumW), diffuseColor.rgb, 1.25) * 0.56, gdDamp);
   diffuseColor.rgb *= mix(1.0, 0.62, gdWat);
+  // a charged puddle (P5, world/water/charge.js): the filaments, their dark band dimming the water round them
+  wcL = wcLines(vGdW, gdPud);
+  diffuseColor.rgb *= 1.0 - 0.5 * wcL.y;
 }
-`,te=`
+`,ae=`
 if (gdOn > 0.5) {
   float near = smoothstep(45.0, 6.0, length(vViewPosition));
   normal = gdPerturb(-vViewPosition, normal, vec2(dFdx(gdH), dFdy(gdH)) * gdBump * near * (1.0 - gdWat) * (1.0 - 0.5 * gdDamp), faceDirection);
 }
 if (gdCraterN > 0.5) normal = normalize(normal + (viewMatrix * vec4(-gdCr.y, 0.0, -gdCr.z, 0.0)).xyz * 2.5);   // a crater's slopes catch the light (\xD7 2.5: it reads under a high sun)
 normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), gdWat));   // standing water lies level
-`,oe=`
-radiance *= mix(1.0, 3.0, max(gdWat, gdDamp * 0.35));
-`,re=`
+`,de=`
+radiance *= mix(1.0, 3.0, max(gdWat, gdDamp * 0.35)) * (1.0 - 0.75 * wcL.y);
+`,ne=`
 roughnessFactor = mix(roughnessFactor, 0.42, gdDamp);
 roughnessFactor = mix(roughnessFactor, 0.05, gdWat);
-`;function de(t,e,a,m=null){const g=performance.now(),r=new t.DataTexture(e.surf,e.w,e.h,t.RedFormat,t.UnsignedByteType);r.minFilter=r.magFilter=t.NearestFilter,r.generateMipmaps=!1,r.needsUpdate=!0;const d=6,n=new Uint8Array(512*512*d);for(let o=0;o<d;o++)n.set(T(o),o*512*512);const l=new t.DataArrayTexture(n,512,512,d);l.format=t.RedFormat,l.type=t.UnsignedByteType,l.wrapS=l.wrapT=t.RepeatWrapping,l.minFilter=t.LinearMipmapLinearFilter,l.magFilter=t.LinearFilter,l.generateMipmaps=!0,l.anisotropy=a.capabilities.getMaxAnisotropy(),l.needsUpdate=!0;const h=new Array(16).fill(0),I=new Array(16).fill(2.6),W=new Array(16).fill(0);for(const[o,i]of Object.entries(e.meta.surface.ids))+o<16&&(q[i.id]&&([h[+o],I[+o]]=q[i.id]),W[+o]=H[i.id]||0);const f=e.w*e.h,c=e.w,p=e.h,S=new Float32Array(f),M=new Float32Array(f),F=new Float32Array(f);for(let o=0;o<f;o++){const i=W[e.surf[o]]||0;i?(S[o]=1,F[o]=i):e.surf[o]<=5&&(M[o]=1)}const G=(o,i)=>{const y=new Float32Array(f),v=new Float32Array(f);for(let u=0;u<p;u++){const b=u*c;let s=0;for(let x=-i;x<=i;x++)s+=o[b+Math.min(c-1,Math.max(0,x))];for(let x=0;x<c;x++)y[b+x]=s/(2*i+1),s+=o[b+Math.min(c-1,x+i+1)]-o[b+Math.max(0,x-i)]}for(let u=0;u<c;u++){let b=0;for(let s=-i;s<=i;s++)b+=y[Math.min(p-1,Math.max(0,s))*c+u];for(let s=0;s<p;s++)v[s*c+u]=b/(2*i+1),b+=y[Math.min(p-1,s+i+1)*c+u]-y[Math.max(0,s-i)*c+u]}return v},z=(o,i)=>G(G(o,i),i),D=(o,i,y)=>{const v=new Float32Array(f);for(let s=0;s<f;s++)v[s]=o[s]*i[s];const u=z(v,y),b=z(i,y);return u.map((s,x)=>b[x]>1e-5?s/b[x]:0)},O=new Float32Array(f).fill(1);if(m){const o=new OffscreenCanvas(c,p),i=o.getContext("2d",{willReadFrequently:!0});i.drawImage(m,0,0,c,p);const y=i.getImageData(0,0,c,p).data,v=new Float32Array(f),u=new Float32Array(256).map((w,Z)=>(Z/255)**2.2);for(let w=0;w<p;w++)for(let Z=0;Z<c;Z++){const L=((p-1-w)*c+Z)*4;v[w*c+Z]=.2126*u[y[L]]+.7152*u[y[L+1]]+.0722*u[y[L+2]]}const b=D(v,S,3),s=D(v,M,8),x=D(F,S,3);for(let w=0;w<f;w++)b[w]>0&&s[w]>0&&x[w]>0&&(O[w]=Math.min(1,Math.max(Y,x[w]*s[w]/b[w])))}const U=z(S,1),K=D(O,S,2),_=new Uint8Array(f*2);for(let o=0;o<f;o++)_[o*2]=Math.round(Math.min(1,U[o]*1.15)*255),_[o*2+1]=Math.round((U[o]>0?K[o]:1)*255);const k=new t.DataTexture(_,e.w,e.h,t.RGFormat,t.UnsignedByteType);k.minFilter=k.magFilter=t.LinearFilter,k.generateMipmaps=!1,k.needsUpdate=!0;const B=new t.DataTexture(new Uint8Array([0,0,255,255]),1,1,t.RGBAFormat,t.UnsignedByteType);B.needsUpdate=!0;const N={gdSurf:{value:r},gdDet:{value:l},gdGrid:{value:new t.Vector4(e.x0v,e.z0v,e.cell,e.w)},gdGridH:{value:e.h},gdLayer:{value:h},gdScale:{value:I},gdRoadT:{value:k},gdRoadOn:{value:1},gdOn:{value:1},gdBump:{value:.9},gdWetT:{value:B},gdWetW:{value:new t.Vector4(0,0,256,0)},gdFloodT:{value:B},gdFlood:{value:new t.Vector4(0,0,0,1)},gdFloodBox:{value:new t.Vector4(0,0,1,1)},gdMarkT:{value:B},gdMarkW:{value:new t.Vector4(0,0,1,0)},gdCrater:{value:Array.from({length:16},()=>new t.Vector4(0,0,1,0))},gdCraterN:{value:0},gdBox:{value:new t.Vector4(e.bounds.x0,e.bounds.z0,e.bounds.x1,e.bounds.z1)},gdEdgeW:{value:new t.Vector2(160,3.5)}},R=performance.now()-g;function X(o){const i=o.onBeforeCompile,y=o.customProgramCacheKey;return o.onBeforeCompile=(v,u)=>{i?.(v,u),Object.assign(v.uniforms,N),v.vertexShader=v.vertexShader.replace("#include <common>",`#include <common>
+`;function le(t,e,d,u=null){const c=performance.now(),a=new t.DataTexture(e.surf,e.w,e.h,t.RedFormat,t.UnsignedByteType);a.minFilter=a.magFilter=t.NearestFilter,a.generateMipmaps=!1,a.needsUpdate=!0;const n=6,i=new Uint8Array(o*o*n);for(let r=0;r<n;r++)i.set(te(r),r*o*o);const s=new t.DataArrayTexture(i,o,o,n);s.format=t.RedFormat,s.type=t.UnsignedByteType,s.wrapS=s.wrapT=t.RepeatWrapping,s.minFilter=t.LinearMipmapLinearFilter,s.magFilter=t.LinearFilter,s.generateMipmaps=!0,s.anisotropy=d.capabilities.getMaxAnisotropy(),s.needsUpdate=!0;const w=new Array(16).fill(0),G=new Array(16).fill(2.6),M=new Array(16).fill(0);for(const[r,l]of Object.entries(e.meta.surface.ids))+r<16&&(j[l.id]&&([w[+r],G[+r]]=j[l.id]),M[+r]=$[l.id]||0);const f=e.w*e.h,m=e.w,y=e.h,F=new Float32Array(f),C=new Float32Array(f),D=new Float32Array(f);for(let r=0;r<f;r++){const l=M[e.surf[r]]||0;l?(F[r]=1,D[r]=l):e.surf[r]<=5&&(C[r]=1)}const B=(r,l)=>{const b=new Float32Array(f),h=new Float32Array(f);for(let v=0;v<y;v++){const W=v*m;let g=0;for(let x=-l;x<=l;x++)g+=r[W+Math.min(m-1,Math.max(0,x))];for(let x=0;x<m;x++)b[W+x]=g/(2*l+1),g+=r[W+Math.min(m-1,x+l+1)]-r[W+Math.max(0,x-l)]}for(let v=0;v<m;v++){let W=0;for(let g=-l;g<=l;g++)W+=b[Math.min(y-1,Math.max(0,g))*m+v];for(let g=0;g<y;g++)h[g*m+v]=W/(2*l+1),W+=b[Math.min(y-1,g+l+1)*m+v]-b[Math.max(0,g-l)*m+v]}return h},_=(r,l)=>B(B(r,l),l),z=(r,l,b)=>{const h=new Float32Array(f);for(let g=0;g<f;g++)h[g]=r[g]*l[g];const v=_(h,b),W=_(l,b);return v.map((g,x)=>W[x]>1e-5?g/W[x]:0)},I=new Float32Array(f).fill(1);if(u){const r=new OffscreenCanvas(m,y),l=r.getContext("2d",{willReadFrequently:!0});l.drawImage(u,0,0,m,y);const b=l.getImageData(0,0,m,y).data,h=new Float32Array(f),v=new Float32Array(256).map((p,k)=>(k/255)**2.2);for(let p=0;p<y;p++)for(let k=0;k<m;k++){const q=((y-1-p)*m+k)*4;h[p*m+k]=.2126*v[b[q]]+.7152*v[b[q+1]]+.0722*v[b[q+2]]}const W=z(h,F,3),g=z(h,C,8),x=z(D,F,3);for(let p=0;p<f;p++)W[p]>0&&g[p]>0&&x[p]>0&&(I[p]=Math.min(1,Math.max(T,x[p]*g[p]/W[p])))}const V=_(F,1),H=z(I,F,2),U=new Uint8Array(f*2);for(let r=0;r<f;r++)U[r*2]=Math.round(Math.min(1,V[r]*1.15)*255),U[r*2+1]=Math.round((V[r]>0?H[r]:1)*255);const L=new t.DataTexture(U,e.w,e.h,t.RGFormat,t.UnsignedByteType);L.minFilter=L.magFilter=t.LinearFilter,L.generateMipmaps=!1,L.needsUpdate=!0;const S=new t.DataTexture(new Uint8Array([0,0,255,255]),1,1,t.RGBAFormat,t.UnsignedByteType);S.needsUpdate=!0;const O={gdSurf:{value:a},gdDet:{value:s},gdGrid:{value:new t.Vector4(e.x0v,e.z0v,e.cell,e.w)},gdGridH:{value:e.h},gdLayer:{value:w},gdScale:{value:G},gdRoadT:{value:L},gdRoadOn:{value:1},gdOn:{value:1},gdBump:{value:.9},gdWetT:{value:S},gdWetW:{value:new t.Vector4(0,0,256,0)},gdFloodT:{value:S},gdFlood:{value:new t.Vector4(0,0,0,1)},gdFloodBox:{value:new t.Vector4(0,0,1,1)},gdMarkT:{value:S},gdMarkW:{value:new t.Vector4(0,0,1,0)},...Q(t.Vector4),gdCrater:{value:Array.from({length:16},()=>new t.Vector4(0,0,1,0))},gdCraterN:{value:0},gdBox:{value:new t.Vector4(e.bounds.x0,e.bounds.z0,e.bounds.x1,e.bounds.z1)},gdEdgeW:{value:new t.Vector2(160,3.5)}},Y=performance.now()-c;function Z(r){const l=r.onBeforeCompile,b=r.customProgramCacheKey;return r.onBeforeCompile=(h,v)=>{l?.(h,v),Object.assign(h.uniforms,O),h.vertexShader=h.vertexShader.replace("#include <common>",`#include <common>
 varying vec2 vGdW;
-`+E).replace("#include <begin_vertex>",`#include <begin_vertex>
+`+X).replace("#include <begin_vertex>",`#include <begin_vertex>
 if (gdCraterN > 0.5) transformed.y += gdCraterHG((modelMatrix * vec4(transformed, 1.0)).xz).x;`).replace("#include <project_vertex>",`#include <project_vertex>
-vGdW = (modelMatrix * vec4(transformed, 1.0)).xz;`),v.fragmentShader=v.fragmentShader.replace("#include <common>",`#include <common>
-`+E+P).replace("#include <map_fragment>",`#include <map_fragment>
-`+ee).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
-`+re).replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
-`+oe).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
-`+te)},o.customProgramCacheKey=()=>(y?y.call(o):"")+"|grounddetail",o.userData.groundDetail=N,o}return{shade:X,uniforms:N,makeMs:R,texMB:+((e.w*e.h*3+512*512*d*4/3)/1048576).toFixed(1)}}export{de as groundDetail};
+vGdW = (modelMatrix * vec4(transformed, 1.0)).xz;`),h.fragmentShader=h.fragmentShader.replace("#include <common>",`#include <common>
+`+X+re).replace("#include <map_fragment>",`#include <map_fragment>
+`+oe).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+`+ne).replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
+`+de).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+`+ae).replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+totalEmissiveRadiance += wcGlow();   // a charged puddle (P5)`)},r.customProgramCacheKey=()=>(b?b.call(r):"")+"|grounddetail",r.userData.groundDetail=O,r}return{shade:Z,uniforms:O,makeMs:Y,texMB:+((e.w*e.h*3+o*o*n*4/3)/1048576).toFixed(1)}}export{le as groundDetail};
