@@ -210,7 +210,7 @@
    "quality": 128,
    "farScale": 0.5,
    "preview": "colour-preview.jpg",
-   "made": "2026-12-15T08:28:16.595Z",
+   "made": "2026-12-15T21:33:34.278Z",
    "about": "tools/bombay-ktx2.mjs: each colour file also as <name>.ktx2 (ETC1S, mipmaps, flipped)"
   }
  },

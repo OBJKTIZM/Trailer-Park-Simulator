@@ -1,7 +1,7 @@
 {
  "about": "Vincent's Van world pack: what tools/world-export.mjs copied into app/data/ (PUBLIC.md step 3). Don't edit: export again.",
- "made": "2026-12-15T08:28:16.608Z",
- "bytes": 18271760,
+ "made": "2026-12-15T21:33:34.295Z",
+ "bytes": 18523350,
  "credits": [
   "USDA Farm Production and Conservation, NAIP",
   "USGS 3DEP lidar",
@@ -16,7 +16,7 @@
     "USDA NAIP 2024, 2026",
     "USGS 3DEP lidar 2021"
    ],
-   "copied": "2026-12-15T08:27:38.692Z",
+   "copied": "2026-12-15T21:32:54.502Z",
    "bytes": 14597749,
    "files": [
     {
@@ -207,7 +207,7 @@
     {
      "path": "bombay-ground/ground.json",
      "bytes": 9525,
-     "sha256": "9cab1ced68c6bc21"
+     "sha256": "f43f90156ffa3548"
     },
     {
      "path": "bombay-ground/height-plane8.bin",
@@ -217,7 +217,7 @@
     {
      "path": "bombay-ground/snapshot.json",
      "bytes": 974,
-     "sha256": "18e8bb4cdcbcb8ee"
+     "sha256": "9cf8803d93688ab0"
     },
     {
      "path": "bombay-ground/surface.png",
@@ -246,7 +246,7 @@
     {
      "path": "bombay-roads/roads.json",
      "bytes": 320510,
-     "sha256": "db75d40cea6b4aae"
+     "sha256": "83864a92f51cf839"
     },
     {
      "path": "bombay-roads/roads.webp",
@@ -268,7 +268,7 @@
     {
      "path": "bombay-power/power.json",
      "bytes": 21184,
-     "sha256": "52cc8dc33f93835a"
+     "sha256": "e5f4af18f39f256f"
     }
    ]
   },
@@ -280,12 +280,12 @@
     "Imperial County lot lines (no owner fields)"
    ],
    "copied": "2026-12-13T17:58:01.222Z",
-   "bytes": 93457,
+   "bytes": 93072,
    "files": [
     {
      "path": "bombay-fences/fences.json",
-     "bytes": 93457,
-     "sha256": "663c4009176e2369"
+     "bytes": 93072,
+     "sha256": "f0eae89b4af3a2cf"
     }
    ]
   },
@@ -303,7 +303,7 @@
     {
      "path": "bombay-houses/houses.json",
      "bytes": 193151,
-     "sha256": "efd111c5f0e27c6f"
+     "sha256": "baf9b54cf3d24542"
     }
    ]
   },
@@ -321,7 +321,7 @@
     {
      "path": "bombay-structures/structures.json",
      "bytes": 47688,
-     "sha256": "fcb7c49e6435ec60"
+     "sha256": "bd4588f6949cfb6a"
     }
    ]
   },
@@ -337,7 +337,7 @@
     {
      "path": "bombay-hydrants/hydrants.json",
      "bytes": 833,
-     "sha256": "6056f2fc15532639"
+     "sha256": "441f55e230a43703"
     }
    ]
   },
@@ -353,7 +353,7 @@
     {
      "path": "bombay-lots/lots.json",
      "bytes": 103829,
-     "sha256": "3690012d646817c9"
+     "sha256": "365b351198c72524"
     }
    ]
   },
@@ -370,7 +370,7 @@
     {
      "path": "bombay-route/graph.json",
      "bytes": 22786,
-     "sha256": "d4d556a4c57da098"
+     "sha256": "ddf811c6cf7a28f1"
     }
    ]
   },
@@ -387,7 +387,7 @@
     {
      "path": "bombay-mailboxes/mailboxes.json",
      "bytes": 4030,
-     "sha256": "4b73efcb2ccd4bab"
+     "sha256": "4c37554b6eea428e"
     }
    ]
   },
@@ -404,7 +404,7 @@
     {
      "path": "bombay-street-signs/street-signs.json",
      "bytes": 10472,
-     "sha256": "ed4a4bff23eccd38"
+     "sha256": "f493d48ee64ef225"
     }
    ]
   },
@@ -416,9 +416,19 @@
     "USDA NAIP 2026 (where they stand: shadow fits)",
     "the owner's and Google Maps photos (measured from: no pixels in the copy)"
    ],
-   "copied": "2026-12-15T08:27:46.943Z",
-   "bytes": 136927,
+   "copied": "2026-12-15T21:33:03.323Z",
+   "bytes": 363048,
    "files": [
+    {
+     "path": "bombay-landmarks/js/drive-in-parts.js",
+     "bytes": 45886,
+     "sha256": "150f7136994b813e"
+    },
+    {
+     "path": "bombay-landmarks/js/drive-in.js",
+     "bytes": 10713,
+     "sha256": "dc6db2dc5a281e44"
+    },
     {
      "path": "bombay-landmarks/js/kit.js",
      "bytes": 27782,
@@ -440,14 +450,19 @@
      "sha256": "f534df4796ef1ec5"
     },
     {
+     "path": "bombay-landmarks/js/vehicles.js",
+     "bytes": 45884,
+     "sha256": "99c97c2e1e8a5cbe"
+    },
+    {
      "path": "bombay-landmarks/js/welcome-sign.js",
      "bytes": 12408,
      "sha256": "2f74b236f7bc5eba"
     },
     {
      "path": "bombay-landmarks/landmarks.json",
-     "bytes": 57796,
-     "sha256": "185d62042a50639a"
+     "bytes": 181434,
+     "sha256": "a0b3bb9db890ebb0"
     }
    ]
   },
@@ -457,7 +472,7 @@
    "sources": [
     "the owner's Rhino model (Bombay Lots.3dm)"
    ],
-   "copied": "2026-12-15T08:28:05.238Z",
+   "copied": "2026-12-15T21:33:22.209Z",
    "bytes": 827202,
    "files": [
     {
@@ -482,6 +497,25 @@
     }
    ]
   },
+  "junk": {
+   "dir": "bombay-junk",
+   "from": "site/data2/ town-objects (low piles, small unsorted), buildings-2026, lots (use only; after houses, structures, fences, power, roads, hydrants, mailboxes, street-signs, landmarks, plants)",
+   "sources": [
+    "USGS 3DEP lidar 2021",
+    "USDA NAIP 2024 (pile colours), 2026 (what stands)",
+    "Imperial County land use (which lots are vacant)",
+    "placed by rule where marked (from 'rule')"
+   ],
+   "copied": "2026-12-15T19:26:46.127Z",
+   "bytes": 25854,
+   "files": [
+    {
+     "path": "bombay-junk/junk.json",
+     "bytes": 25854,
+     "sha256": "3651796b97a87074"
+    }
+   ]
+  },
   "far": {
    "dir": "bombay-far",
    "from": "site/data2/ far files",
@@ -497,7 +531,7 @@
     {
      "path": "bombay-far/far.json",
      "bytes": 6843,
-     "sha256": "928c4c4d94047896"
+     "sha256": "0b4887fa2e686a3e"
     },
     {
      "path": "bombay-far/horizon.bin",
